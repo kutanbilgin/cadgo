@@ -375,7 +375,21 @@ impl DxfReader {
             "ATTDEF" => return None,
             "MTEXT" => Geom::MText(mtext(&t)),
             "INSERT" => Geom::Insert(self.insert(&t)),
-            "DIMENSION" => Geom::Dimension(DimData {
+            // tablo: kendi anonim bloğunun görüntüsüyle çizilir
+            "ACAD_TABLE" if !t.s(2).is_empty() => Geom::Insert(InsertData {
+                block: t.s(2),
+                insert: t.p3(10, V3::ZERO),
+                sx: 1.0,
+                sy: 1.0,
+                sz: 1.0,
+                rotation: 0.0,
+                cols: 1,
+                rows: 1,
+                col_spacing: 0.0,
+                row_spacing: 0.0,
+                attribs: vec![],
+            }),
+            "DIMENSION" | "ARC_DIMENSION" => Geom::Dimension(DimData {
                 block: t.s(2),
                 dim_type: t.i(70, 0) as i32,
                 def_pt: t.p3(10, V3::ZERO),

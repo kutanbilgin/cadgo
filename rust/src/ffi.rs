@@ -73,11 +73,9 @@ pub extern "C" fn cg_open(data: *const u8, len: usize, err: *mut *mut c_char) ->
     let r = catch_unwind(AssertUnwindSafe(|| -> Result<Engine, String> {
         let bytes = unsafe { std::slice::from_raw_parts(data, len) };
         let fmt = detect(bytes);
-        if let Some(v) = fmt.strip_prefix("dwg:") {
-            return Err(format!(
-                "Bu bir DWG dosyası ({}). CadGo'nun DWG okuyucusu henüz tamamlanmadı; bu sürümde DWG açılamıyor. Dosyayı DXF olarak kaydedip açabilirsiniz.",
-                version_name(v)
-            ));
+        if fmt.starts_with("dwg:") {
+            let doc = crate::dwg::read_dwg(bytes).map_err(|e| if e.contains("DWG") { e } else { format!("DWG dosyası okunamadı: {}", e) })?;
+            return Ok(Engine::new(doc));
         }
         if fmt != "dxf" {
             return Err("Dosya biçimi tanınmadı. DXF veya DWG dosyası seçin.".into());
@@ -502,7 +500,7 @@ mod tests {
         assert_eq!(r["ok"], false);
     }
     #[test]
-    fn dwg_is_reported_honestly() {
+    fn broken_dwg_is_reported_honestly() {
         let data = b"AC1032\0\0\0\0\0\0";
         let mut err: *mut c_char = std::ptr::null_mut();
         let h = cg_open(data.as_ptr(), data.len(), &mut err);

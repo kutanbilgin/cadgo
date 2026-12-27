@@ -19,7 +19,7 @@ void main() {
     await en.dispose();
   });
 
-  test('DWG dürüstçe reddedilir', () async {
+  test('bozuk DWG dürüstçe bildirilir', () async {
     final bytes = Uint8List.fromList('AC1032'.codeUnits + List.filled(64, 0));
     await expectLater(
       CadEngine.open(bytes),
@@ -69,5 +69,26 @@ void main() {
     final w = await en.wire();
     expect(w.count, greaterThan(0));
     await en.dispose();
+  });
+
+  test('gerçek DWG açılır, çizilir ve DXF olarak kaydedilir', () async {
+    final f = File('rust/target/dwg-samples/example_2018.dwg');
+    if (!f.existsSync()) {
+      markTestSkipped('DWG örnekleri yok (tool/fetch_dwg_samples.sh)');
+      return;
+    }
+    final en = await CadEngine.open(f.readAsBytesSync());
+    final info = await en.run({'op': 'info'});
+    expect(info.data['source'], 'dwg');
+    expect(info.data['entities'], 66);
+    final scene = await en.scene();
+    expect(scene.lines, isNotEmpty);
+    expect(scene.texts, isNotEmpty);
+    final (dxf, _) = await en.saveDxf();
+    await en.dispose();
+    final again = await CadEngine.open(dxf);
+    final info2 = await again.run({'op': 'info'});
+    expect(info2.data['entities'], greaterThan(50));
+    await again.dispose();
   });
 }

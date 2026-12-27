@@ -77,7 +77,10 @@ Bu politika değişirse güncel sürüm uygulamada ve mağaza sayfasında yayım
           const Text(
             '• DXF (ASCII, R12–2018): açma ve kaydetme\n'
             '• DXF ikili (binary): desteklenmiyor\n'
-            '• DWG: geliştirme aşamasında; bu sürümde açılamıyor ve kaydedilemiyor',
+            '• DWG açma: AutoCAD 2000, 2004, 2010, 2013 ve 2018 biçimleri\n'
+            '• DWG 2007–2009 (AC1021) ve R14 ve öncesi: henüz açılamıyor\n'
+            '• DWG kaydetme: henüz yok; DWG çizimler DXF olarak kaydedilir\n'
+            '• Çizilemeyen nesneler (3B katı, bölge, çok satırlı kılavuz vb.) açılışta listelenir',
             style: TextStyle(height: 1.6, color: CG.textDim),
           ),
         ],

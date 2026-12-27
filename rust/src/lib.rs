@@ -14,6 +14,7 @@ pub mod colors;
 pub mod curves;
 pub mod dxf_read;
 pub mod dxf_write;
+pub mod dwg;
 pub mod geom;
 pub mod model;
 pub mod scene;

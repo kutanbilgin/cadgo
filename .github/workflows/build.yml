@@ -36,8 +36,12 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: rust
+      - name: DWG test örneklerini indir
+        run: ./tool/fetch_dwg_samples.sh
       - name: Rust testleri
         working-directory: rust
+        env:
+          CADGO_REQUIRE_DWG_SAMPLES: "1"
         run: cargo test
       - uses: subosito/flutter-action@v2
         with:

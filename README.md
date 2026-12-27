@@ -31,7 +31,8 @@ lib/
 | DXF açma (ASCII R12–2018) | Çalışıyor |
 | DXF kaydetme (AC1015) | Çalışıyor; ezdxf denetiminden hatasız geçer |
 | İkili (binary) DXF | Desteklenmiyor (açıkça bildirilir) |
-| DWG açma | **Geliştiriliyor**; şu an dürüst "desteklenmiyor" mesajı verir |
+| DWG açma (AutoCAD 2000, 2004, 2010, 2013, 2018) | Çalışıyor; kendi okuyucumuz (`rust/src/dwg`), harici kütüphane yok |
+| DWG 2007–2009 (AC1021), R14 ve öncesi | Henüz yok; açıkça bildirilir |
 | DWG kaydetme | Henüz yok; DWG kaynaklar DXF olarak kaydedilir |
 | Çizim: çizgi, poliçizgi, daire, yay, dikdörtgen, metin, ölçü | Çalışıyor |
 | Düzenleme: seç, taşı, kopyala, sil, döndür, ölçekle, aynala | Çalışıyor |
@@ -79,7 +80,7 @@ flutter run                  # Rust çekirdeği otomatik derlenir
    Mac olmadan imzalı derleme için CI'a sertifika ve profil eklenmelidir.
 3. `lib/config.dart` içindeki destek e-postası ve gizlilik politikası adresini doldurun.
 4. Abonelik ürünlerini iki mağazada da tanımlayın.
-5. DWG açma/kaydetmeyi her iki platformda gerçek dosyalarla doğrulayın (DWG okuyucu tamamlandıktan sonra).
+5. DWG açmayı her iki platformda kendi gerçek proje dosyalarınızla doğrulayın.
 
 ## CI
 
