@@ -68,9 +68,10 @@ jobs:
           CADGO_KEYSTORE_PASSWORD: ${{ secrets.CADGO_KEYSTORE_PASSWORD }}
           CADGO_KEY_ALIAS: ${{ secrets.CADGO_KEY_ALIAS }}
           CADGO_KEY_PASSWORD: ${{ secrets.CADGO_KEY_PASSWORD }}
+        # Play her yüklemede daha büyük bir sürüm kodu ister: derleme numarası kullanılır.
         run: |
-          flutter build apk --release
-          flutter build appbundle --release
+          flutter build apk --release --build-number=${{ github.run_number }}
+          flutter build appbundle --release --build-number=${{ github.run_number }}
       - name: APK'yı yeniden adlandır
         run: |
           cp build/app/outputs/flutter-apk/app-release.apk cadgo-${{ github.run_number }}.apk
@@ -88,10 +89,18 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release delete test-apk --yes --cleanup-tag || true
-          gh release create test-apk cadgo-${{ github.run_number }}.apk \
+          if [ -n "$CADGO_KEYSTORE_PATH" ]; then
+            # Yükleme anahtarıyla imzalı: AAB doğrudan Play Console'a yüklenebilir.
+            files="cadgo-${{ github.run_number }}.apk cadgo-${{ github.run_number }}.aab"
+            notes="Yükleme anahtarıyla imzalı. AAB dosyası Play Console'a yüklenir; APK telefonda test içindir (bilinmeyen kaynaklardan yükleme izni gerekir). Sürüm kodu: ${{ github.run_number }}."
+          else
+            files="cadgo-${{ github.run_number }}.apk"
+            notes="Telefonda test için. Hata ayıklama anahtarıyla imzalıdır; mağazaya yüklenemez. Kurmak için 'bilinmeyen kaynaklardan yükleme' izni gerekir."
+          fi
+          gh release create test-apk $files \
             --prerelease --target "$GITHUB_SHA" \
             --title "Test APK #${{ github.run_number }} (${GITHUB_SHA::7})" \
-            --notes "Telefonda test için. Hata ayıklama anahtarıyla imzalıdır; mağazaya yüklenemez. Kurmak için 'bilinmeyen kaynaklardan yükleme' izni gerekir."
+            --notes "$notes"
       - uses: actions/upload-artifact@v4
         with:
           name: cadgo-android-aab

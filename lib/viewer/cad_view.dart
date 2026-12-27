@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
@@ -72,6 +73,7 @@ class _CadViewState extends State<CadView> {
   Offset? _lastFocal;
   double _lastScale = 1;
   bool _cursorMode = false;
+  int _down = 0; // ekrandaki parmak sayısı
   Offset? _finger; // uzun basışta parmağın ekran konumu (büyüteç için)
   final ParagraphCache _loupeParagraphs = ParagraphCache(800);
 
@@ -122,6 +124,17 @@ class _CadViewState extends State<CadView> {
 
   double get _px => 1 / (_view?.scale ?? 1);
 
+  /// Uzun basış imlecini kapatır; [add] ise son konuma nokta eklenir.
+  void _finishCursor(Size size, {required bool add}) {
+    if (!_cursorMode || !mounted) return;
+    _cursorMode = false;
+    final f = _finger;
+    setState(() => _finger = null);
+    if (add && f != null && _view != null) {
+      widget.onCursorEnd?.call(_view!.toWorld(f, size), _px);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return LayoutBuilder(builder: (context, constraints) {
@@ -139,8 +152,22 @@ class _CadViewState extends State<CadView> {
             _repaint();
           }
         },
+        // Uzun basış bir sebeple sonlanma olayını kaçırırsa (iptal, ikinci
+        // parmak vb.) büyüteç takılı kalmasın ve kaydırma kilitlenmesin:
+        // parmak kalktıktan sonra hâlâ açıksa kapatılır.
+        onPointerDown: (_) => _down++,
+        onPointerUp: (_) {
+          _down = math.max(0, _down - 1);
+          // başka parmak hâlâ ekrandaysa yalnızca kapat, nokta ekleme
+          final add = _down == 0;
+          scheduleMicrotask(() => _finishCursor(size, add: add));
+        },
+        onPointerCancel: (_) {
+          _down = math.max(0, _down - 1);
+          scheduleMicrotask(() => _finishCursor(size, add: false));
+        },
         onPointerHover: (e) {
-          if (_view != null && e.kind == PointerDeviceKind.mouse) {
+          if (_view != null && e.kind == PointerDeviceKind.mouse && !_cursorMode) {
             widget.onCursor?.call(_view!.toWorld(e.localPosition, size), _px);
           }
         },
@@ -188,10 +215,10 @@ class _CadViewState extends State<CadView> {
           },
           onLongPressEnd: (d) {
             if (_view == null || !_cursorMode) return;
-            _cursorMode = false;
-            setState(() => _finger = null);
-            widget.onCursorEnd?.call(_view!.toWorld(d.localPosition, size), _px);
+            _finger = d.localPosition;
+            _finishCursor(size, add: true);
           },
+          onLongPressCancel: () => _finishCursor(size, add: false),
           child: RepaintBoundary(
             child: CustomPaint(
               size: size,
