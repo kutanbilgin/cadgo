@@ -8,6 +8,7 @@ import '../../services/settings.dart';
 import '../legal_screen.dart';
 import '../pro_sheet.dart';
 import '../theme.dart';
+import '../../l10n/i18n.dart';
 
 class SettingsTab extends StatefulWidget {
   const SettingsTab({super.key});
@@ -53,23 +54,52 @@ class _SettingsTabState extends State<SettingsTab> {
     if (err != null && mounted) showMessage(context, err, error: true);
   }
 
+  Future<void> _pickLanguage() async {
+    final v = await showModalBottomSheet<String>(
+      context: context,
+      builder: (c) => SafeArea(
+        child: SingleChildScrollView(
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            Padding(
+              padding: const EdgeInsets.only(top: 16, bottom: 4),
+              child: Text(tr('Dil'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
+            ),
+            ListTile(
+              title: Text(tr('Cihaz dili')),
+              subtitle: Text(langNames[I18n.systemLang()]!),
+              trailing: _s.language.isEmpty ? const Icon(Icons.check, color: CG.cyan) : null,
+              onTap: () => Navigator.pop(c, ''),
+            ),
+            for (final code in supportedLangs)
+              ListTile(
+                title: Text(langNames[code]!),
+                trailing: _s.language == code ? const Icon(Icons.check, color: CG.cyan) : null,
+                onTap: () => Navigator.pop(c, code),
+              ),
+          ]),
+        ),
+      ),
+    );
+    if (v != null) _s.setLanguage(v);
+  }
+
   Future<void> _pickUnit() async {
     final u = await showModalBottomSheet<int>(
       context: context,
       builder: (c) => SafeArea(
         child: Column(mainAxisSize: MainAxisSize.min, children: [
-          const Padding(
+          Padding(
             padding: EdgeInsets.only(bottom: 4),
-            child: Text('Ölçü birimi', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
+            child: Text(tr('Ölçü birimi'), style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
           ),
-          const Padding(
+          Padding(
             padding: EdgeInsets.symmetric(horizontal: 24, vertical: 4),
-            child: Text('Yeni çizimlerde kullanılır. Açılan dosyalar kendi birimini korur.',
+            child: Text(tr('Yeni çizimlerde kullanılır. Açılan dosyalar kendi birimini korur.'),
                 textAlign: TextAlign.center, style: TextStyle(color: CG.textDim, fontSize: 13)),
           ),
           for (final unit in DrawingUnit.all)
             ListTile(
-              title: Text('${unit.name} (${unit.symbol})'),
+              title: Text(trf('{0} ({1})', [unit.name, unit.symbol])),
               trailing: unit.code == _s.unitCode ? const Icon(Icons.check, color: CG.cyan) : null,
               onTap: () => Navigator.pop(c, unit.code),
             ),
@@ -84,19 +114,19 @@ class _SettingsTabState extends State<SettingsTab> {
       context: context,
       builder: (c) => SafeArea(
         child: Column(mainAxisSize: MainAxisSize.min, children: [
-          const Padding(
+          Padding(
             padding: EdgeInsets.only(bottom: 8),
-            child: Text('Varsayılan kayıt biçimi', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
+            child: Text(tr('Varsayılan kayıt biçimi'), style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
           ),
           ListTile(
-            title: const Text('DXF (AutoCAD 2000)'),
+            title: Text(tr('DXF (AutoCAD 2000)')),
             trailing: _s.defaultFormat == 'dxf' ? const Icon(Icons.check, color: CG.cyan) : null,
             onTap: () => Navigator.pop(c, 'dxf'),
           ),
-          const ListTile(
+          ListTile(
             enabled: false,
             title: Text('DWG'),
-            subtitle: Text('DWG yazma henüz desteklenmiyor'),
+            subtitle: Text(tr('DWG yazma henüz desteklenmiyor')),
           ),
         ]),
       ),
@@ -112,7 +142,7 @@ class _SettingsTabState extends State<SettingsTab> {
         builder: (context, _) => ListView(
           padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
           children: [
-            const Text('Ayarlar', style: TextStyle(fontSize: 26, fontWeight: FontWeight.w800)),
+            Text(tr('Ayarlar'), style: TextStyle(fontSize: 26, fontWeight: FontWeight.w800)),
             const SizedBox(height: 16),
             // kullanıcı kartı
             Card(
@@ -127,9 +157,9 @@ class _SettingsTabState extends State<SettingsTab> {
                   const SizedBox(width: 14),
                   Expanded(
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      const Text('Yerel kullanıcı', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
+                      Text(tr('Yerel kullanıcı'), style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
                       const SizedBox(height: 2),
-                      Text(_pro.isPro ? 'CADGo Pro üyesi' : 'Ücretsiz sürüm · hesap gerekmez',
+                      Text(_pro.isPro ? tr('CADGo Pro üyesi') : tr('Ücretsiz sürüm · hesap gerekmez'),
                           style: TextStyle(color: _pro.isPro ? CG.cyan : CG.textDim, fontSize: 13)),
                     ]),
                   ),
@@ -153,13 +183,13 @@ class _SettingsTabState extends State<SettingsTab> {
                   const SizedBox(width: 8),
                   const Text('CADGo Pro', style: TextStyle(fontSize: 19, fontWeight: FontWeight.w800)),
                   const Spacer(),
-                  TextButton(onPressed: () => showProSheet(context), child: const Text('Özellikler')),
+                  TextButton(onPressed: () => showProSheet(context), child: Text(tr('Pro özellikleri'))),
                 ]),
                 const SizedBox(height: 4),
                 Text(
                   _pro.isPro
-                      ? 'Pro üyeliğiniz etkin. Aboneliği mağaza hesabınızdan yönetebilirsiniz.'
-                      : '3B görünüm, gelişmiş düzenleme, ölçülendirme ve dışa aktarma.',
+                      ? tr('Pro üyeliğiniz etkin. Aboneliği mağaza hesabınızdan yönetebilirsiniz.')
+                      : tr('3B görünüm, gelişmiş düzenleme ve dışa aktarma.'),
                   style: const TextStyle(color: CG.textDim, fontSize: 13.5),
                 ),
                 if (!_pro.isPro) ...[
@@ -177,19 +207,21 @@ class _SettingsTabState extends State<SettingsTab> {
                 ],
               ]),
             ),
-            _section('Genel Ayarlar'),
+            _section(tr('Genel Ayarlar')),
             Card(
               child: Column(children: [
-                _switch(Icons.dark_mode_outlined, 'Karanlık tema', 'Çizim zemini koyu', _s.darkCanvas, _s.setDarkCanvas),
+                _switch(Icons.dark_mode_outlined, tr('Karanlık tema'), tr('Çizim zemini koyu'), _s.darkCanvas, _s.setDarkCanvas),
                 const Divider(indent: 56),
-                _switch(Icons.grid_4x4, 'Izgara (Grid)', null, _s.grid, _s.setGrid),
+                _switch(Icons.grid_4x4, tr('Izgara (Grid)'), null, _s.grid, _s.setGrid),
                 const Divider(indent: 56),
-                _switch(Icons.my_location, 'Nişangâh (Snap)', 'Uç, orta, merkez noktalarını yakala', _s.snap, _s.setSnap),
+                _switch(Icons.my_location, tr('Nişangâh (Snap)'), tr('Uç, orta, merkez noktalarını yakala'), _s.snap, _s.setSnap),
                 const Divider(indent: 56),
-                _tile(Icons.straighten, 'Ölçü birimi', '${_s.unit.name} (${_s.unit.symbol})', _pickUnit),
+                _tile(Icons.straighten, tr('Ölçü birimi'), trf('{0} ({1})', [_s.unit.name, _s.unit.symbol]), _pickUnit),
+                const Divider(indent: 56),
+                _tile(Icons.language, tr('Dil'), _s.language.isEmpty ? '${tr('Cihaz dili')} · ${langNames[I18n.lang]}' : langNames[_s.language]!, _pickLanguage),
               ]),
             ),
-            _section('Depolama'),
+            _section(tr('Depolama')),
             Card(
               child: Padding(
                 padding: const EdgeInsets.all(16),
@@ -197,8 +229,8 @@ class _SettingsTabState extends State<SettingsTab> {
                   Row(children: [
                     const Icon(Icons.sd_storage_outlined, color: CG.cyan),
                     const SizedBox(width: 14),
-                    const Expanded(child: Text('Yerel depolama', style: TextStyle(fontWeight: FontWeight.w600))),
-                    Text('${fmtSize(_used)} · $_count çizim', style: const TextStyle(color: CG.textDim)),
+                    Expanded(child: Text(tr('Yerel depolama'), style: TextStyle(fontWeight: FontWeight.w600))),
+                    Text(trf('{0} · {1} çizim', [fmtSize(_used), _count]), style: const TextStyle(color: CG.textDim)),
                   ]),
                   const SizedBox(height: 12),
                   ClipRRect(
@@ -211,43 +243,43 @@ class _SettingsTabState extends State<SettingsTab> {
                     ),
                   ),
                   const SizedBox(height: 8),
-                  const Text('Çizimler yalnızca bu cihazda saklanır; buluta gönderilmez.',
+                  Text(tr('Çizimler yalnızca bu cihazda saklanır; buluta gönderilmez.'),
                       style: TextStyle(color: CG.textDim, fontSize: 12.5)),
                 ]),
               ),
             ),
-            _section('Dosya Tercihleri'),
+            _section(tr('Dosya Tercihleri')),
             Card(
               child: Column(children: [
-                _tile(Icons.description_outlined, 'Varsayılan dosya formatı', _s.defaultFormat.toUpperCase(), _pickFormat),
+                _tile(Icons.description_outlined, tr('Varsayılan dosya formatı'), _s.defaultFormat.toUpperCase(), _pickFormat),
               ]),
             ),
-            _section('Hakkında'),
+            _section(tr('Hakkında')),
             Card(
               child: Column(children: [
-                _tile(Icons.privacy_tip_outlined, 'Gizlilik politikası', '',
+                _tile(Icons.privacy_tip_outlined, tr('Gizlilik politikası'), '',
                     () => Navigator.push(context, MaterialPageRoute<void>(builder: (_) => const LegalScreen(page: LegalPage.privacy)))),
                 const Divider(indent: 56),
-                _tile(Icons.support_agent, 'Destek', '',
+                _tile(Icons.support_agent, tr('Destek'), '',
                     () => Navigator.push(context, MaterialPageRoute<void>(builder: (_) => const LegalScreen(page: LegalPage.support)))),
                 const Divider(indent: 56),
-                _tile(Icons.gavel_outlined, 'Açık kaynak lisansları', '',
+                _tile(Icons.gavel_outlined, tr('Açık kaynak lisansları'), '',
                     () => showLicensePage(context: context, applicationName: 'CADGo', applicationVersion: CadEngine.version)),
                 const Divider(indent: 56),
-                _tile(Icons.restore, 'Satın alımları geri yükle', '', () async {
+                _tile(Icons.restore, tr('Satın alımları geri yükle'), '', () async {
                   final e = await _pro.restore();
-                  if (context.mounted) showMessage(context, e ?? 'Geri yükleme istendi', error: e != null);
+                  if (context.mounted) showMessage(context, e ?? tr('Geri yükleme istendi'), error: e != null);
                 }),
                 if (kDebugMode) ...[
                   const Divider(indent: 56),
-                  _switch(Icons.bug_report_outlined, 'Geliştirici: Pro test modu', 'Yalnızca geliştirme sürümünde',
+                  _switch(Icons.bug_report_outlined, tr('Geliştirici: Pro test modu'), tr('Yalnızca geliştirme sürümünde'),
                       _pro.debugPro, _pro.setDebugPro),
                 ],
               ]),
             ),
             const SizedBox(height: 16),
             Center(
-              child: Text('CADGo · çekirdek ${CadEngine.version}',
+              child: Text(trf('CADGo · çekirdek {0}', [CadEngine.version]),
                   style: const TextStyle(color: CG.textDim, fontSize: 12)),
             ),
           ],

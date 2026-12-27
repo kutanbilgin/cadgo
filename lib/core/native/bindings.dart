@@ -9,6 +9,9 @@ final class CgEngine extends Opaque {}
 @Native<Pointer<Utf8> Function()>(symbol: 'cg_version')
 external Pointer<Utf8> cgVersion();
 
+@Native<Void Function(Pointer<Utf8>)>(symbol: 'cg_set_lang')
+external void cgSetLang(Pointer<Utf8> code);
+
 @Native<Void Function(Pointer<Utf8>)>(symbol: 'cg_string_free')
 external void cgStringFree(Pointer<Utf8> s);
 

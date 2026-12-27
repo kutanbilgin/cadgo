@@ -9,10 +9,13 @@ import 'ui/tabs/home_tab.dart';
 import 'ui/tabs/settings_tab.dart';
 import 'ui/tabs/tools_tab.dart';
 import 'ui/theme.dart';
+import 'core/native/cad_engine.dart';
+import 'l10n/i18n.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   _registerLicenses();
+  I18n.onChange = CadEngine.setLang;
   await AppSettings.instance.load();
   await ProjectStore.instance.init();
   // Mağaza başlatması açılışı geciktirmesin
@@ -44,13 +47,18 @@ class CadGoApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'CADGo',
-      debugShowCheckedModeBanner: false,
-      theme: CG.theme(),
-      darkTheme: CG.theme(),
-      themeMode: ThemeMode.dark,
-      home: const AppShell(),
+    // Dil değişince tüm ağaç yeni dille yeniden kurulur.
+    return ListenableBuilder(
+      listenable: AppSettings.instance,
+      builder: (context, _) => MaterialApp(
+        key: ValueKey(I18n.lang),
+        title: 'CADGo',
+        debugShowCheckedModeBanner: false,
+        theme: CG.theme(),
+        darkTheme: CG.theme(),
+        themeMode: ThemeMode.dark,
+        home: const AppShell(),
+      ),
     );
   }
 }
@@ -84,15 +92,15 @@ class _AppShellState extends State<AppShell> {
           indicatorColor: CG.cyan.withValues(alpha: 0.16),
           height: 68,
           labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
-          destinations: const [
+          destinations: [
             NavigationDestination(
-                icon: Icon(Icons.home_outlined), selectedIcon: Icon(Icons.home, color: CG.cyan), label: 'Ana Sayfa'),
+                icon: Icon(Icons.home_outlined), selectedIcon: Icon(Icons.home, color: CG.cyan), label: tr('Ana Sayfa')),
             NavigationDestination(
-                icon: Icon(Icons.folder_outlined), selectedIcon: Icon(Icons.folder, color: CG.cyan), label: 'Dosyalar'),
+                icon: Icon(Icons.folder_outlined), selectedIcon: Icon(Icons.folder, color: CG.cyan), label: tr('Dosyalar')),
             NavigationDestination(
-                icon: Icon(Icons.handyman_outlined), selectedIcon: Icon(Icons.handyman, color: CG.cyan), label: 'Araçlar'),
+                icon: Icon(Icons.handyman_outlined), selectedIcon: Icon(Icons.handyman, color: CG.cyan), label: tr('Araçlar')),
             NavigationDestination(
-                icon: Icon(Icons.settings_outlined), selectedIcon: Icon(Icons.settings, color: CG.cyan), label: 'Ayarlar'),
+                icon: Icon(Icons.settings_outlined), selectedIcon: Icon(Icons.settings, color: CG.cyan), label: tr('Ayarlar')),
           ],
         ),
       ),

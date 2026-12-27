@@ -40,6 +40,9 @@ CİHAZINIZDA, ÇEVRİMDIŞI
 • Çizimler yalnızca cihazınızda saklanır, buluta gönderilmez
 • Son açılanlar, favoriler ve arama
 
+5 DİL
+Türkçe, İngilizce, Almanca, Rusça ve İspanyolca.
+
 CADGO PRO
 Aylık veya yıllık abonelikle şu özellikler açılır:
 • 3B görünüm (izometrik, üst, ön, yan)

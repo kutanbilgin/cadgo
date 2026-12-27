@@ -21,6 +21,7 @@ pub mod scene;
 pub mod text;
 pub mod edit;
 pub mod ffi;
+pub mod i18n;
 pub mod props;
 pub mod transform;
 pub mod view3d;

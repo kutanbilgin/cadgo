@@ -5,6 +5,7 @@ import '../../core/native/cad_engine.dart';
 import '../../services/pro.dart';
 import '../pro_sheet.dart';
 import '../theme.dart';
+import '../../l10n/i18n.dart';
 
 /// Katman listesi: görünürlük, kilit, geçerli katman, renk, yeni katman.
 Future<void> showLayersSheet(BuildContext context, {required CadEngine engine, required VoidCallback onChanged}) {
@@ -43,7 +44,7 @@ class _LayersSheetState extends State<_LayersSheet> {
   Future<void> _run(Map<String, dynamic> c) async {
     final r = await widget.engine.run(c);
     if (!mounted) return;
-    if (!r.ok) showMessage(context, r.error ?? 'İşlem başarısız', error: true);
+    if (!r.ok) showMessage(context, r.error ?? tr('İşlem başarısız'), error: true);
     await _load();
     widget.onChanged();
   }
@@ -60,11 +61,11 @@ class _LayersSheetState extends State<_LayersSheet> {
     final name = await showDialog<String>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Yeni katman'),
-        content: TextField(controller: c, autofocus: true, decoration: const InputDecoration(hintText: 'Katman adı')),
+        title: Text(tr('Yeni katman')),
+        content: TextField(controller: c, autofocus: true, decoration: InputDecoration(hintText: tr('Katman adı'))),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('İptal')),
-          FilledButton(onPressed: () => Navigator.pop(ctx, c.text), child: const Text('Ekle')),
+          TextButton(onPressed: () => Navigator.pop(ctx), child: Text(tr('İptal'))),
+          FilledButton(onPressed: () => Navigator.pop(ctx, c.text), child: Text(tr('Ekle'))),
         ],
       ),
     );
@@ -79,7 +80,7 @@ class _LayersSheetState extends State<_LayersSheet> {
     final aci = await showDialog<int>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: Text('${l['name']} · renk'),
+        title: Text(trf('{0} · renk', [l['name']])),
         content: Wrap(spacing: 10, runSpacing: 10, children: [
           for (final a in choices)
             InkWell(
@@ -116,14 +117,14 @@ class _LayersSheetState extends State<_LayersSheet> {
         Padding(
           padding: const EdgeInsets.fromLTRB(20, 0, 12, 8),
           child: Row(children: [
-            const Text('Katmanlar', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700)),
+            Text(tr('Katmanlar'), style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700)),
             const SizedBox(width: 8),
             Text('${_layers.length}', style: const TextStyle(color: CG.textDim)),
             const Spacer(),
             TextButton.icon(
               onPressed: () => _run({'op': 'all_layers_on', 'on': true}),
               icon: const Icon(Icons.visibility_outlined, size: 18),
-              label: const Text('Tümü'),
+              label: Text(tr('Tümü')),
             ),
             IconButton(onPressed: _addLayer, icon: const Icon(Icons.add_circle_outline, color: CG.cyan)),
           ]),
@@ -132,8 +133,8 @@ class _LayersSheetState extends State<_LayersSheet> {
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
             child: TextField(
-              decoration: const InputDecoration(
-                  hintText: 'Katman ara', prefixIcon: Icon(Icons.search), isDense: true),
+              decoration: InputDecoration(
+                  hintText: tr('Katman ara'), prefixIcon: Icon(Icons.search), isDense: true),
               onChanged: (v) => setState(() => _filter = v),
             ),
           ),
@@ -176,22 +177,22 @@ class _LayersSheetState extends State<_LayersSheet> {
                       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                       decoration: BoxDecoration(
                           color: CG.cyan.withValues(alpha: 0.15), borderRadius: BorderRadius.circular(6)),
-                      child: const Text('Geçerli', style: TextStyle(fontSize: 10, color: CG.cyan)),
+                      child: Text(tr('Geçerli'), style: TextStyle(fontSize: 10, color: CG.cyan)),
                     ),
                   ],
                 ]),
                 subtitle: Text(
-                    '${l['count']} nesne${frozen ? ' · dondurulmuş' : ''}${locked ? ' · kilitli' : ''}',
+                    trf('{0} nesne', [l['count']]) + (frozen ? tr(' · dondurulmuş') : '') + (locked ? tr(' · kilitli') : ''),
                     style: const TextStyle(color: CG.textDim, fontSize: 12)),
                 trailing: Row(mainAxisSize: MainAxisSize.min, children: [
                   IconButton(
-                    tooltip: on ? 'Gizle' : 'Göster',
+                    tooltip: on ? tr('Gizle') : tr('Göster'),
                     onPressed: () => _run({'op': 'layer_flags', 'name': l['name'], 'on': !on}),
                     icon: Icon(on ? Icons.visibility_outlined : Icons.visibility_off_outlined,
                         color: on ? CG.text : CG.textDim),
                   ),
                   IconButton(
-                    tooltip: locked ? 'Kilidi aç' : 'Kilitle',
+                    tooltip: locked ? tr('Kilidi aç') : tr('Kilitle'),
                     onPressed: () {
                       if (_pro()) _run({'op': 'layer_flags', 'name': l['name'], 'locked': !locked});
                     },

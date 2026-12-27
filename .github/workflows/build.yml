@@ -38,6 +38,12 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: rust
+      - name: Çeviri tabloları güncel mi
+        run: |
+          python3 tool/engine_strings.py
+          python3 tool/app_strings.py
+          python3 tool/gen_l10n.py
+          git diff --exit-code -- l10n rust/l10n lib/l10n/strings.g.dart
       - name: DWG test örneklerini indir
         run: ./tool/fetch_dwg_samples.sh
       - name: Rust testleri

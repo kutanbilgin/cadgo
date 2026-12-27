@@ -18,29 +18,32 @@ import '../theme.dart';
 import 'layers_sheet.dart';
 import 'props_sheet.dart';
 import 'viewer3d_screen.dart';
+import '../../l10n/i18n.dart';
 
 /// Çizim ve düzenleme araçları.
 enum Tool {
-  select('Seç', Icons.near_me_outlined),
-  line('Çizgi', Icons.horizontal_rule),
-  polyline('Poliçizgi', Icons.polyline_outlined),
-  circle('Daire', Icons.circle_outlined),
-  arc('Yay', Icons.architecture),
-  rect('Dikdörtgen', Icons.crop_square),
-  text('Metin', Icons.text_fields),
-  dimension('Ölçü', Icons.straighten),
-  measure('Ölç', Icons.square_foot),
+  select('Seç', Icons.near_me_outlined), // l10n
+  line('Çizgi', Icons.horizontal_rule), // l10n
+  polyline('Poliçizgi', Icons.polyline_outlined), // l10n
+  circle('Daire', Icons.circle_outlined), // l10n
+  arc('Yay', Icons.architecture), // l10n
+  rect('Dikdörtgen', Icons.crop_square), // l10n
+  text('Metin', Icons.text_fields), // l10n
+  dimension('Ölçü', Icons.straighten), // l10n
+  measure('Ölç', Icons.square_foot), // l10n
   // seçime uygulanan düzenleme işlemleri
-  move('Taşı', Icons.open_with),
-  copy('Kopyala', Icons.copy_all),
-  rotate('Döndür', Icons.rotate_right),
-  scale('Ölçekle', Icons.zoom_out_map),
-  mirror('Aynala', Icons.flip),
-  window('Pencere', Icons.highlight_alt);
+  move('Taşı', Icons.open_with), // l10n
+  copy('Kopyala', Icons.copy_all), // l10n
+  rotate('Döndür', Icons.rotate_right), // l10n
+  scale('Ölçekle', Icons.zoom_out_map), // l10n
+  mirror('Aynala', Icons.flip), // l10n
+  window('Pencere', Icons.highlight_alt); // l10n
 
-  final String label;
+  final String _label;
   final IconData icon;
-  const Tool(this.label, this.icon);
+  const Tool(this._label, this.icon);
+
+  String get label => tr(_label);
 
   static const drawTools = [select, line, polyline, circle, arc, rect, text, dimension, measure];
   bool get isEdit => index >= Tool.move.index && index <= Tool.mirror.index;
@@ -108,7 +111,7 @@ class _EditorScreenState extends State<EditorScreen> {
     await _refresh(force: true);
     final warnings = (info.data?['warnings'] as List?) ?? const [];
     if (warnings.isNotEmpty && mounted) {
-      showMessage(context, '${warnings.length} uyarı: ${warnings.first}', error: true);
+      showMessage(context, trf('{0} uyarı: {1}', [warnings.length, warnings.first]), error: true);
     }
   }
 
@@ -160,7 +163,7 @@ class _EditorScreenState extends State<EditorScreen> {
     setState(() => _busy = true);
     try {
       final r = await _en.run(c);
-      if (!r.ok && !quiet && mounted) showMessage(context, r.error ?? 'İşlem başarısız.', error: true);
+      if (!r.ok && !quiet && mounted) showMessage(context, r.error ?? tr('İşlem başarısız.'), error: true);
       await _refresh(r: r);
       return r;
     } finally {
@@ -181,7 +184,7 @@ class _EditorScreenState extends State<EditorScreen> {
       return;
     }
     if (t.isEdit && _selection.isEmpty) {
-      showMessage(context, 'Önce düzenlenecek nesneleri seçin.', error: true);
+      showMessage(context, tr('Önce düzenlenecek nesneleri seçin.'), error: true);
       return;
     }
     setState(() {
@@ -206,36 +209,36 @@ class _EditorScreenState extends State<EditorScreen> {
     switch (_tool) {
       case Tool.select:
         return _selection.isEmpty
-            ? 'Nesne seçmek için dokunun'
-            : '${_selection.length} nesne seçili${_multiSelect ? ' · çoklu seçim' : ''}';
+            ? tr('Nesne seçmek için dokunun')
+            : trf('{0} nesne seçili', [_selection.length]) + (_multiSelect ? tr(' · çoklu seçim') : '');
       case Tool.window:
-        return n == 0 ? 'Pencerenin ilk köşesi' : 'Karşı köşe (sola doğru: kesişen seçim)';
+        return n == 0 ? tr('Pencerenin ilk köşesi') : tr('Karşı köşe (sola doğru: kesişen seçim)');
       case Tool.line:
-        return n == 0 ? 'Başlangıç noktası' : 'Sonraki nokta';
+        return n == 0 ? tr('Başlangıç noktası') : tr('Sonraki nokta');
       case Tool.polyline:
-        return n == 0 ? 'İlk nokta' : '$n nokta · sonraki nokta';
+        return n == 0 ? tr('İlk nokta') : trf('{0} nokta · sonraki nokta', [n]);
       case Tool.circle:
-        return n == 0 ? 'Merkez noktası' : 'Yarıçap noktası';
+        return n == 0 ? tr('Merkez noktası') : tr('Yarıçap noktası');
       case Tool.arc:
-        return ['Başlangıç noktası', 'Yay üzerindeki ikinci nokta', 'Bitiş noktası'][n.clamp(0, 2)];
+        return [tr('Başlangıç noktası'), tr('Yay üzerindeki ikinci nokta'), tr('Bitiş noktası')][n.clamp(0, 2)];
       case Tool.rect:
-        return n == 0 ? 'İlk köşe' : 'Karşı köşe';
+        return n == 0 ? tr('İlk köşe') : tr('Karşı köşe');
       case Tool.text:
-        return 'Metin konumu';
+        return tr('Metin konumu');
       case Tool.dimension:
-        return ['İlk ölçü noktası', 'İkinci ölçü noktası', 'Ölçü çizgisi konumu'][n.clamp(0, 2)];
+        return [tr('İlk ölçü noktası'), tr('İkinci ölçü noktası'), tr('Ölçü çizgisi konumu')][n.clamp(0, 2)];
       case Tool.measure:
-        if (n == 0) return 'Noktalara dokunun · hassas seçim için basılı tutun';
-        return n < 2 ? 'Sonraki nokta (basılı tut: büyüteç)' : _measureText();
+        if (n == 0) return tr('Noktalara dokunun · hassas seçim için basılı tutun');
+        return n < 2 ? tr('Sonraki nokta (basılı tut: büyüteç)') : _measureText();
       case Tool.move:
       case Tool.copy:
-        return n == 0 ? 'Taban noktası' : 'Hedef nokta';
+        return n == 0 ? tr('Taban noktası') : tr('Hedef nokta');
       case Tool.rotate:
-        return n == 0 ? 'Döndürme merkezi' : 'Açı yönü (veya değer girin)';
+        return n == 0 ? tr('Döndürme merkezi') : tr('Açı yönü (veya değer girin)');
       case Tool.scale:
-        return 'Ölçekleme taban noktası';
+        return tr('Ölçekleme taban noktası');
       case Tool.mirror:
-        return n == 0 ? 'Ayna çizgisinin ilk noktası' : 'Ayna çizgisinin ikinci noktası';
+        return n == 0 ? tr('Ayna çizgisinin ilk noktası') : tr('Ayna çizgisinin ikinci noktası');
     }
   }
 
@@ -247,14 +250,14 @@ class _EditorScreenState extends State<EditorScreen> {
     final last = _pts.last - _pts[_pts.length - 2];
     var deg = last.angle * 180 / math.pi;
     if (deg < 0) deg += 360;
-    var s = 'Uzunluk ${fmtNum(total)} $_unitSymbol · Açı ${fmtNum(deg, 1)}°';
+    var s = trf('Uzunluk {0} {1} · Açı {2}°', [fmtNum(total), _unitSymbol, fmtNum(deg, 1)]);
     if (_pts.length >= 3) {
       var a = 0.0;
       for (var i = 0; i < _pts.length; i++) {
         final p = _pts[i], q = _pts[(i + 1) % _pts.length];
         a += p.x * q.y - q.x * p.y;
       }
-      s += ' · Alan ${fmtNum(a.abs() / 2)}';
+      s += trf(' · Alan {0}', [fmtNum(a.abs() / 2)]);
     }
     return s;
   }
@@ -337,7 +340,7 @@ class _EditorScreenState extends State<EditorScreen> {
           _pts.clear();
           final r = await _cmd({'op': 'window', 'a': _xy(a), 'b': _xy(b), 'crossing': crossing, 'add': _multiSelect});
           setState(() => _tool = Tool.select);
-          if (r != null && r.ok && mounted) showMessage(context, '${r.data} nesne seçildi');
+          if (r != null && r.ok && mounted) showMessage(context, trf('{0} nesne seçildi', [r.data]));
         }
       case Tool.line:
         if (n == 2) {
@@ -386,7 +389,7 @@ class _EditorScreenState extends State<EditorScreen> {
           final op = _tool == Tool.move ? 'move' : 'copy';
           final r = await _cmd({'op': op, 'd': _xy(d)});
           if (r?.ok == true && mounted) {
-            showMessage(context, _tool == Tool.move ? 'Taşındı' : 'Kopyalandı');
+            showMessage(context, _tool == Tool.move ? tr('Taşındı') : tr('Kopyalandı'));
           }
           setState(() => _tool = Tool.select);
         }
@@ -401,7 +404,7 @@ class _EditorScreenState extends State<EditorScreen> {
       case Tool.scale:
         final base = _pts[0];
         _pts.clear();
-        final f = await _numberDialog('Ölçek çarpanı', initial: '2', hint: 'Örn. 0,5 veya 2');
+        final f = await _numberDialog(tr('Ölçek çarpanı'), initial: '2', hint: tr('Örn. 0,5 veya 2'));
         if (f != null) await _cmd({'op': 'scale', 'base': _xy(base), 'factor': f});
         setState(() => _tool = Tool.select);
       case Tool.mirror:
@@ -412,11 +415,11 @@ class _EditorScreenState extends State<EditorScreen> {
           final keep = await showDialog<bool>(
             context: context,
             builder: (c) => AlertDialog(
-              title: const Text('Aynala'),
-              content: const Text('Orijinal nesneler korunsun mu?'),
+              title: Text(tr('Aynala')),
+              content: Text(tr('Orijinal nesneler korunsun mu?')),
               actions: [
-                TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Hayır, sil')),
-                FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('Evet, koru')),
+                TextButton(onPressed: () => Navigator.pop(c, false), child: Text(tr('Hayır, sil'))),
+                FilledButton(onPressed: () => Navigator.pop(c, true), child: Text(tr('Evet, koru'))),
               ],
             ),
           );
@@ -429,7 +432,7 @@ class _EditorScreenState extends State<EditorScreen> {
 
   Future<void> _finishPolyline({bool close = false}) async {
     if (_pts.length < 2) {
-      showMessage(context, 'En az iki nokta gerekir.', error: true);
+      showMessage(context, tr('En az iki nokta gerekir.'), error: true);
       return;
     }
     final pts = [for (final p in _pts) _xy(p)];
@@ -458,8 +461,8 @@ class _EditorScreenState extends State<EditorScreen> {
             onSubmitted: (_) => submit(),
           ),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('İptal')),
-            FilledButton(onPressed: submit, child: const Text('Tamam')),
+            TextButton(onPressed: () => Navigator.pop(ctx), child: Text(tr('İptal'))),
+            FilledButton(onPressed: submit, child: Text(tr('Tamam'))),
           ],
         );
       },
@@ -473,25 +476,25 @@ class _EditorScreenState extends State<EditorScreen> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (c) => AlertDialog(
-        title: const Text('Metin ekle'),
+        title: Text(tr('Metin ekle')),
         content: Column(mainAxisSize: MainAxisSize.min, children: [
           TextField(
             controller: t,
             autofocus: true,
             minLines: 1,
             maxLines: 4,
-            decoration: const InputDecoration(hintText: 'Metin'),
+            decoration: InputDecoration(hintText: tr('Metin')),
           ),
           const SizedBox(height: 12),
           TextField(
             controller: h,
             keyboardType: const TextInputType.numberWithOptions(decimal: true),
-            decoration: const InputDecoration(labelText: 'Yükseklik'),
+            decoration: InputDecoration(labelText: tr('Yükseklik')),
           ),
         ]),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('İptal')),
-          FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('Ekle')),
+          TextButton(onPressed: () => Navigator.pop(c, false), child: Text(tr('İptal'))),
+          FilledButton(onPressed: () => Navigator.pop(c, true), child: Text(tr('Ekle'))),
         ],
       ),
     );
@@ -511,14 +514,14 @@ class _EditorScreenState extends State<EditorScreen> {
         final go = await showDialog<bool>(
           context: context,
           builder: (c) => AlertDialog(
-            title: const Text('Kaydetme uyarıları'),
+            title: Text(tr('Kaydetme uyarıları')),
             content: SingleChildScrollView(
-              child: Text('Aşağıdaki öğeler DXF dosyasına yazılamıyor ve kaydedilen dosyada '
-                  'yer almayacak:\n\n• ${warnings.take(12).join('\n• ')}'),
+              child: Text('${tr('Aşağıdaki öğeler DXF dosyasına yazılamıyor ve kaydedilen dosyada yer almayacak:')}'
+                  '\n\n• ${warnings.take(12).join('\n• ')}'),
             ),
             actions: [
-              TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Vazgeç')),
-              FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('Yine de kaydet')),
+              TextButton(onPressed: () => Navigator.pop(c, false), child: Text(tr('Vazgeç'))),
+              FilledButton(onPressed: () => Navigator.pop(c, true), child: Text(tr('Yine de kaydet'))),
             ],
           ),
         );
@@ -532,7 +535,7 @@ class _EditorScreenState extends State<EditorScreen> {
           layers: (info.data?['layers'] as num?)?.toInt());
       await _refresh();
       if (mounted) {
-        showMessage(context, wasDwg ? 'DXF olarak kaydedildi (DWG yazma henüz desteklenmiyor)' : 'Kaydedildi');
+        showMessage(context, wasDwg ? tr('DXF olarak kaydedildi (DWG yazma henüz desteklenmiyor)') : tr('Kaydedildi'));
       }
       return true;
     } on CadException catch (e) {
@@ -551,14 +554,14 @@ class _EditorScreenState extends State<EditorScreen> {
         fileName: '${_project.name}.dxf',
         bytes: data,
         mimeType: 'application/dxf',
-        dialogTitle: 'DXF olarak dışa aktar',
+        dialogTitle: tr('DXF olarak dışa aktar'),
       );
       if (!mounted) return;
       if (uri == null) return;
       showMessage(context,
-          warnings.isEmpty ? 'Dışa aktarıldı' : 'Dışa aktarıldı · ${warnings.length} öğe yazılamadı');
+          warnings.isEmpty ? tr('Dışa aktarıldı') : trf('Dışa aktarıldı · {0} öğe yazılamadı', [warnings.length]));
     } catch (e) {
-      if (mounted) showMessage(context, 'Dışa aktarılamadı: $e', error: true);
+      if (mounted) showMessage(context, trf('Dışa aktarılamadı: {0}', [e]), error: true);
     }
   }
 
@@ -567,12 +570,12 @@ class _EditorScreenState extends State<EditorScreen> {
     final r = await showDialog<String>(
       context: context,
       builder: (c) => AlertDialog(
-        title: const Text('Kaydedilmemiş değişiklikler'),
-        content: const Text('Çizimde kaydedilmemiş değişiklikler var.'),
+        title: Text(tr('Kaydedilmemiş değişiklikler')),
+        content: Text(tr('Çizimde kaydedilmemiş değişiklikler var.')),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(c, 'discard'), child: const Text('Kaydetme')),
-          TextButton(onPressed: () => Navigator.pop(c), child: const Text('İptal')),
-          FilledButton(onPressed: () => Navigator.pop(c, 'save'), child: const Text('Kaydet')),
+          TextButton(onPressed: () => Navigator.pop(c, 'discard'), child: Text(tr('Kaydetme'))),
+          TextButton(onPressed: () => Navigator.pop(c), child: Text(tr('İptal'))),
+          FilledButton(onPressed: () => Navigator.pop(c, 'save'), child: Text(tr('Kaydet'))),
         ],
       ),
     );
@@ -593,21 +596,21 @@ class _EditorScreenState extends State<EditorScreen> {
         expand: false,
         initialChildSize: 0.6,
         builder: (c, sc) => ListView(controller: sc, padding: const EdgeInsets.fromLTRB(20, 0, 20, 24), children: [
-          const Text('Çizim bilgileri', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700)),
+          Text(tr('Çizim bilgileri'), style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700)),
           const SizedBox(height: 12),
-          _infoRow('Dosya', _project.fileName),
-          _infoRow('Kaynak biçim', '${d['source'] ?? ''} · ${d['version_name']}'),
-          _infoRow('Birim', '${d['units_name']}'),
-          _infoRow('Kod sayfası', '${d['codepage']}'),
-          _infoRow('Katman', '${d['layers']}'),
-          _infoRow('Blok', '${d['blocks']}'),
-          _infoRow('Nesne', '${d['entities']}'),
+          _infoRow(tr('Dosya'), _project.fileName),
+          _infoRow(tr('Kaynak biçim'), '${d['source'] ?? ''} · ${d['version_name']}'),
+          _infoRow(tr('Birim'), '${d['units_name']}'),
+          _infoRow(tr('Kod sayfası'), '${d['codepage']}'),
+          _infoRow(tr('Katman'), '${d['layers']}'),
+          _infoRow(tr('Blok'), '${d['blocks']}'),
+          _infoRow(tr('Nesne'), '${d['entities']}'),
           const SizedBox(height: 12),
-          const Text('Nesne türleri', style: TextStyle(color: CG.textDim, fontWeight: FontWeight.w600)),
+          Text(tr('Nesne türleri'), style: TextStyle(color: CG.textDim, fontWeight: FontWeight.w600)),
           for (final s in stats) _infoRow('${s[0]}', '${s[1]}'),
           if ((d['warnings'] as List).isNotEmpty) ...[
             const SizedBox(height: 12),
-            const Text('Uyarılar', style: TextStyle(color: CG.warning, fontWeight: FontWeight.w600)),
+            Text(tr('Uyarılar'), style: TextStyle(color: CG.warning, fontWeight: FontWeight.w600)),
             for (final w in d['warnings'] as List)
               Padding(padding: const EdgeInsets.only(top: 6), child: Text('• $w', style: const TextStyle(color: CG.textDim))),
           ],
@@ -637,7 +640,7 @@ class _EditorScreenState extends State<EditorScreen> {
 
   Future<void> _openProps() async {
     if (_selection.isEmpty) {
-      showMessage(context, 'Özelliklerini görmek için bir nesne seçin.');
+      showMessage(context, tr('Özelliklerini görmek için bir nesne seçin.'));
       return;
     }
     await showPropsSheet(context, engine: _en, onChanged: () => _refresh());
@@ -743,22 +746,22 @@ class _EditorScreenState extends State<EditorScreen> {
           titleSpacing: 0,
           title: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(_project.name, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 17)),
-            Text(st?.dirty == true ? 'Kaydedilmedi' : '${_project.format.toUpperCase()} · kayıtlı',
+            Text(st?.dirty == true ? tr('Kaydedilmedi') : trf('{0} · kayıtlı', [_project.format.toUpperCase()]),
                 style: TextStyle(fontSize: 12, color: st?.dirty == true ? CG.warning : CG.textDim)),
           ]),
           actions: [
             IconButton(
-              tooltip: st?.undoLabel == null ? 'Geri al' : 'Geri al: ${st!.undoLabel}',
+              tooltip: st?.undoLabel == null ? tr('Geri al') : trf('Geri al: {0}', [st!.undoLabel]),
               onPressed: st?.canUndo == true ? () => _cmd({'op': 'undo'}) : null,
               icon: const Icon(Icons.undo),
             ),
             IconButton(
-              tooltip: st?.redoLabel == null ? 'Yinele' : 'Yinele: ${st!.redoLabel}',
+              tooltip: st?.redoLabel == null ? tr('Yinele') : trf('Yinele: {0}', [st!.redoLabel]),
               onPressed: st?.canRedo == true ? () => _cmd({'op': 'redo'}) : null,
               icon: const Icon(Icons.redo),
             ),
             IconButton(
-              tooltip: 'Kaydet',
+              tooltip: tr('Kaydet'),
               onPressed: _saving ? null : _save,
               icon: _saving
                   ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
@@ -782,11 +785,11 @@ class _EditorScreenState extends State<EditorScreen> {
                 }
               },
               itemBuilder: (_) => [
-                _menu('3d', Icons.view_in_ar_outlined, '3B görünüm', pro: !_pro.has(ProFeature.view3d)),
-                _menu('export', Icons.ios_share, 'DXF olarak dışa aktar', pro: !_pro.has(ProFeature.export)),
-                _menu('all', Icons.select_all, 'Tümünü seç'),
-                _menu('bg', Icons.contrast, _settings.darkCanvas ? 'Açık zemin' : 'Koyu zemin'),
-                _menu('info', Icons.info_outline, 'Çizim bilgileri'),
+                _menu('3d', Icons.view_in_ar_outlined, tr('3B görünüm'), pro: !_pro.has(ProFeature.view3d)),
+                _menu('export', Icons.ios_share, tr('DXF olarak dışa aktar'), pro: !_pro.has(ProFeature.export)),
+                _menu('all', Icons.select_all, tr('Tümünü seç')),
+                _menu('bg', Icons.contrast, _settings.darkCanvas ? tr('Açık zemin') : tr('Koyu zemin')),
+                _menu('info', Icons.info_outline, tr('Çizim bilgileri')),
               ],
             ),
           ],
@@ -849,7 +852,7 @@ class _EditorScreenState extends State<EditorScreen> {
           const SizedBox(width: 14),
           Text('Y  ', style: TextStyle(color: CG.cyan.withValues(alpha: 0.9), fontWeight: FontWeight.w700)),
           Text(coord == null ? '—' : fmtNum(coord.y), style: const TextStyle(fontFeatures: [FontFeature.tabularFigures()])),
-          if (_unitSymbol.isNotEmpty) Text('  $_unitSymbol', style: const TextStyle(color: CG.textDim)),
+          if (_unitSymbol.isNotEmpty) Text(trf('  {0}', [_unitSymbol]), style: const TextStyle(color: CG.textDim)),
         ])),
       ),
       if (_snapKind != null && _snap != null)
@@ -863,16 +866,16 @@ class _EditorScreenState extends State<EditorScreen> {
         right: 12,
         top: 12,
         child: Column(children: [
-          _roundBtn(Icons.my_location, 'Nesne yakalama', () => _settings.setSnap(!_settings.snap),
+          _roundBtn(Icons.my_location, tr('Nesne yakalama'), () => _settings.setSnap(!_settings.snap),
               active: _settings.snap),
           const SizedBox(height: 10),
-          _roundBtn(Icons.grid_4x4, 'Izgara', () => _settings.setGrid(!_settings.grid), active: _settings.grid),
+          _roundBtn(Icons.grid_4x4, tr('Izgara'), () => _settings.setGrid(!_settings.grid), active: _settings.grid),
           const SizedBox(height: 10),
-          _roundBtn(Icons.fit_screen_outlined, 'Sığdır', _view.zoomExtents),
+          _roundBtn(Icons.fit_screen_outlined, tr('Sığdır'), _view.zoomExtents),
           const SizedBox(height: 10),
-          _roundBtn(Icons.add, 'Yakınlaştır', () => _view.zoomBy(1.5)),
+          _roundBtn(Icons.add, tr('Yakınlaştır'), () => _view.zoomBy(1.5)),
           const SizedBox(height: 10),
-          _roundBtn(Icons.remove, 'Uzaklaştır', () => _view.zoomBy(1 / 1.5)),
+          _roundBtn(Icons.remove, tr('Uzaklaştır'), () => _view.zoomBy(1 / 1.5)),
         ]),
       ),
       // komut satırı
@@ -924,19 +927,19 @@ class _EditorScreenState extends State<EditorScreen> {
     }
 
     if (_tool == Tool.select) {
-      add(_multiSelect ? 'Çoklu: açık' : 'Çoklu', () => setState(() => _multiSelect = !_multiSelect));
-      add('Pencere', () => _setTool(Tool.window));
+      add(_multiSelect ? tr('Çoklu: açık') : tr('Çoklu'), () => setState(() => _multiSelect = !_multiSelect));
+      add(tr('Pencere'), () => _setTool(Tool.window));
     } else {
       if (_tool == Tool.polyline && _pts.length >= 2) {
-        add('Bitir', () => _finishPolyline(), primary: true);
-        if (_pts.length >= 3) add('Kapat', () => _finishPolyline(close: true));
+        add(tr('Bitir'), () => _finishPolyline(), primary: true);
+        if (_pts.length >= 3) add(tr('Kapat'), () => _finishPolyline(close: true));
       }
       if ((_tool == Tool.polyline || _tool == Tool.measure) && _pts.isNotEmpty) {
-        add('Geri', () => setState(() => _pts.removeLast()));
+        add(tr('Geri'), () => setState(() => _pts.removeLast()));
       }
       if (_tool == Tool.circle && _pts.length == 1) {
-        add('Yarıçap gir', () async {
-          final r = await _numberDialog('Yarıçap', suffix: _unitSymbol);
+        add(tr('Yarıçap gir'), () async {
+          final r = await _numberDialog(tr('Yarıçap'), suffix: _unitSymbol);
           if (r != null && _pts.isNotEmpty) {
             final c = _pts[0];
             _pts.clear();
@@ -945,16 +948,16 @@ class _EditorScreenState extends State<EditorScreen> {
         });
       }
       if (_tool == Tool.line && _pts.length == 1) {
-        add('Uzunluk/açı', () async {
-          final l = await _numberDialog('Uzunluk', suffix: _unitSymbol);
+        add(tr('Uzunluk/açı'), () async {
+          final l = await _numberDialog(tr('Uzunluk'), suffix: _unitSymbol);
           if (l == null || !mounted) return;
-          final a = await _numberDialog('Açı', initial: '0', suffix: '°');
+          final a = await _numberDialog(tr('Açı'), initial: '0', suffix: '°');
           if (a == null || _pts.isEmpty) return;
           await _addPoint(_pts[0] + Vec2.polar(a * math.pi / 180, l));
         });
       }
       if ((_tool == Tool.move || _tool == Tool.copy) && _pts.length == 1) {
-        add('ΔX/ΔY gir', () async {
+        add(tr('ΔX/ΔY gir'), () async {
           final dx = await _numberDialog('ΔX', initial: '0', suffix: _unitSymbol);
           if (dx == null || !mounted) return;
           final dy = await _numberDialog('ΔY', initial: '0', suffix: _unitSymbol);
@@ -963,8 +966,8 @@ class _EditorScreenState extends State<EditorScreen> {
         });
       }
       if (_tool == Tool.rotate && _pts.length == 1) {
-        add('Açı gir', () async {
-          final a = await _numberDialog('Döndürme açısı (saat yönü tersine)', initial: '90', suffix: '°');
+        add(tr('Açı gir'), () async {
+          final a = await _numberDialog(tr('Döndürme açısı (saat yönü tersine)'), initial: '90', suffix: '°');
           if (a == null || _pts.isEmpty) return;
           final base = _pts[0];
           _pts.clear();
@@ -972,7 +975,7 @@ class _EditorScreenState extends State<EditorScreen> {
           setState(() => _tool = Tool.select);
         });
       }
-      add(_tool == Tool.measure && _pts.isNotEmpty ? 'Temizle' : 'İptal', _cancel);
+      add(_tool == Tool.measure && _pts.isNotEmpty ? tr('Temizle') : tr('İptal'), _cancel);
     }
     return _glass(Row(children: [
       Icon(_tool.icon, size: 18, color: CG.cyan),
@@ -1010,14 +1013,14 @@ class _EditorScreenState extends State<EditorScreen> {
         scrollDirection: Axis.horizontal,
         padding: const EdgeInsets.symmetric(horizontal: 6),
         child: Row(children: [
-          b(Icons.open_with, 'Taşı', () => _setTool(Tool.move)),
-          b(Icons.copy_all, 'Kopyala', () => _setTool(Tool.copy)),
-          b(Icons.rotate_right, 'Döndür', () => _setTool(Tool.rotate), pro: adv),
-          b(Icons.zoom_out_map, 'Ölçekle', () => _setTool(Tool.scale), pro: adv),
-          b(Icons.flip, 'Aynala', () => _setTool(Tool.mirror), pro: adv),
-          b(Icons.tune, 'Özellikler', _openProps),
-          b(Icons.delete_outline, 'Sil', () => _cmd({'op': 'delete'}), color: CG.danger),
-          b(Icons.close, 'Bırak', () => _cmd({'op': 'clear_selection'})),
+          b(Icons.open_with, tr('Taşı'), () => _setTool(Tool.move)),
+          b(Icons.copy_all, tr('Kopyala'), () => _setTool(Tool.copy)),
+          b(Icons.rotate_right, tr('Döndür'), () => _setTool(Tool.rotate), pro: adv),
+          b(Icons.zoom_out_map, tr('Ölçekle'), () => _setTool(Tool.scale), pro: adv),
+          b(Icons.flip, tr('Aynala'), () => _setTool(Tool.mirror), pro: adv),
+          b(Icons.tune, tr('Özellikler'), _openProps),
+          b(Icons.delete_outline, tr('Sil'), () => _cmd({'op': 'delete'}), color: CG.danger),
+          b(Icons.close, tr('Bırak'), () => _cmd({'op': 'clear_selection'})),
         ]),
       ),
     );
@@ -1078,19 +1081,19 @@ class _EditorScreenState extends State<EditorScreen> {
     final props = _singleProps;
     final cur = _state?.currentLayer ?? '0';
     final propText = props != null
-        ? '${props['name']} · Katman: ${props['layer']}'
+        ? trf('{0} · Katman: {1}', [props['name'], props['layer']])
         : _selection.length > 1
-            ? '${_selection.length} nesne seçili'
-            : 'Katman: $cur · Çizgi: Devamlı';
+            ? trf('{0} nesne seçili', [_selection.length])
+            : trf('Katman: {0} · Çizgi: Devamlı', [cur]);
     return Container(
       color: CG.surface,
       child: SafeArea(
         top: false,
         child: Column(children: [
           const Divider(),
-          _rowTile(Icons.layers_outlined, 'Katmanlar', '$_layerCount katman', _openLayers),
+          _rowTile(Icons.layers_outlined, tr('Katmanlar'), trf('{0} katman', [_layerCount]), _openLayers),
           const Divider(indent: 56),
-          _rowTile(Icons.tune, 'Özellikler', propText, _openProps),
+          _rowTile(Icons.tune, tr('Özellikler'), propText, _openProps),
         ]),
       ),
     );

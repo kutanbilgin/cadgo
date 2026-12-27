@@ -9,6 +9,7 @@ import 'package:ffi/ffi.dart';
 import '../scene/scene.dart';
 import '../scene/scene_decoder.dart';
 import 'bindings.dart';
+import '../../l10n/i18n.dart';
 
 /// Motorun açamadığı dosyalar ve desteklenmeyen işlemler için hata.
 class CadException implements Exception {
@@ -70,10 +71,20 @@ class CadEngine {
 
   static String get version => _takeStr(cgVersion());
 
+  /// Motor mesajlarının dilini ayarlar (tr, en, de, ru, es).
+  static void setLang(String code) {
+    final p = code.toNativeUtf8();
+    try {
+      cgSetLang(p);
+    } finally {
+      malloc.free(p);
+    }
+  }
+
   /// Bayt dizisinden (DXF/DWG) çizim açar. Hata: [CadException].
   static Future<CadEngine> open(Uint8List bytes) async {
     final res = await _bg(_openBytes, bytes);
-    if (res.$1 == 0) throw CadException(res.$2.isEmpty ? 'Dosya açılamadı.' : res.$2);
+    if (res.$1 == 0) throw CadException(res.$2.isEmpty ? tr('Dosya açılamadı.') : res.$2);
     return CadEngine._(Pointer<CgEngine>.fromAddress(res.$1));
   }
 
@@ -84,7 +95,7 @@ class CadEngine {
     final c = Completer<T>();
     _queue = _queue.then((_) async {
       if (_disposed) {
-        c.completeError(CadException('Çizim kapatıldı.'));
+        c.completeError(CadException(tr('Çizim kapatıldı.')));
         return;
       }
       try {
@@ -179,7 +190,7 @@ Wire3D _wireAt(int addr) {
     final data = _take(p, len.value);
     final w = _takeStr(warn.value);
     final list = w.isEmpty ? <String>[] : [for (final x in jsonDecode(w) as List) x.toString()];
-    if (data.isEmpty) throw CadException(list.isNotEmpty ? list.first : 'Kaydedilemedi.');
+    if (data.isEmpty) throw CadException(list.isNotEmpty ? list.first : tr('Kaydedilemedi.'));
     return (data, list);
   } finally {
     malloc.free(len);

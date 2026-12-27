@@ -5,6 +5,7 @@ import '../../services/project_store.dart';
 import '../project_actions.dart';
 import '../theme.dart';
 import '../widgets.dart';
+import '../../l10n/i18n.dart';
 
 class HomeTab extends StatefulWidget {
   final VoidCallback onSeeAll;
@@ -52,8 +53,8 @@ class _HomeTabState extends State<HomeTab> {
             const CadGoLogo(),
             const Spacer(),
             IconButton(
-              tooltip: 'Bildirimler',
-              onPressed: () => showMessage(context, 'Yeni bildirim yok'),
+              tooltip: tr('Bildirimler'),
+              onPressed: () => showMessage(context, tr('Yeni bildirim yok')),
               icon: const Icon(Icons.notifications_none, size: 26),
             ),
           ]),
@@ -70,15 +71,15 @@ class _HomeTabState extends State<HomeTab> {
               ),
             ),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              const Text.rich(
+              Text.rich(
                 TextSpan(children: [
-                  TextSpan(text: 'Profesyonel CAD\nçizimleri '),
-                  TextSpan(text: 'mobilde.', style: TextStyle(color: CG.cyan)),
+                  TextSpan(text: tr('Profesyonel CAD\nçizimleri ')),
+                  TextSpan(text: tr('mobilde.'), style: const TextStyle(color: CG.cyan)),
                 ]),
-                style: TextStyle(fontSize: 28, fontWeight: FontWeight.w800, height: 1.2),
+                style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w800, height: 1.2),
               ),
               const SizedBox(height: 10),
-              const Text('DWG ve DXF çizimlerinizi açın, düzenleyin ve cihazınızda saklayın.',
+              Text(tr('DWG ve DXF çizimlerinizi açın, düzenleyin ve cihazınızda saklayın.'),
                   style: TextStyle(color: CG.textDim, fontSize: 14.5, height: 1.4)),
               const SizedBox(height: 22),
               Row(children: [
@@ -86,7 +87,7 @@ class _HomeTabState extends State<HomeTab> {
                   child: FilledButton.icon(
                     onPressed: () => ProjectActions.importFile(context),
                     icon: const Icon(Icons.folder_open),
-                    label: const Text('DWG Aç'),
+                    label: Text(tr('DWG Aç')),
                   ),
                 ),
                 const SizedBox(width: 12),
@@ -94,14 +95,14 @@ class _HomeTabState extends State<HomeTab> {
                   child: OutlinedButton.icon(
                     onPressed: () => ProjectActions.newDrawing(context),
                     icon: const Icon(Icons.add),
-                    label: const Text('Yeni çizim'),
+                    label: Text(tr('Yeni çizim')),
                   ),
                 ),
               ]),
             ]),
           ),
-          SectionTitle('Son çizimler',
-              trailing: TextButton(onPressed: widget.onSeeAll, child: const Text('Tümünü gör'))),
+          SectionTitle(tr('Son çizimler'),
+              trailing: TextButton(onPressed: widget.onSeeAll, child: Text(tr('Tümünü gör')))),
           if (_recent.isEmpty)
             Card(
               child: Padding(
@@ -109,12 +110,12 @@ class _HomeTabState extends State<HomeTab> {
                 child: Column(children: [
                   const Icon(Icons.draw_outlined, size: 40, color: CG.textDim),
                   const SizedBox(height: 10),
-                  const Text('Henüz çizim yok', style: TextStyle(fontWeight: FontWeight.w600)),
+                  Text(tr('Henüz çizim yok'), style: TextStyle(fontWeight: FontWeight.w600)),
                   const SizedBox(height: 4),
-                  const Text('Bir dosya açın, yeni çizim başlatın veya örnek planı inceleyin.',
+                  Text(tr('Bir dosya açın, yeni çizim başlatın veya örnek planı inceleyin.'),
                       textAlign: TextAlign.center, style: TextStyle(color: CG.textDim, fontSize: 13)),
                   const SizedBox(height: 12),
-                  TextButton.icon(onPressed: _sample, icon: const Icon(Icons.map_outlined), label: const Text('Örnek planı aç')),
+                  TextButton.icon(onPressed: _sample, icon: const Icon(Icons.map_outlined), label: Text(tr('Örnek planı aç'))),
                 ]),
               ),
             )

@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../services/pro.dart';
 import 'theme.dart';
+import '../l10n/i18n.dart';
 
 /// Pro abonelik paneli.
 Future<void> showProSheet(BuildContext context, {ProFeature? feature}) {
@@ -41,7 +42,7 @@ class _ProSheetState extends State<ProSheet> {
     setState(() {});
     if (_pro.isPro) {
       Navigator.of(context).maybePop();
-      showMessage(context, 'CADGo Pro etkin. Teşekkürler!');
+      showMessage(context, tr('CADGo Pro etkin. Teşekkürler!'));
     }
   }
 
@@ -67,7 +68,7 @@ class _ProSheetState extends State<ProSheet> {
           ]),
           if (widget.feature != null) ...[
             const SizedBox(height: 10),
-            Text('"${widget.feature!.label}" Pro üyelikle kullanılabilir.',
+            Text(trf('"{0}" Pro üyelikle kullanılabilir.', [widget.feature!.label]),
                 style: const TextStyle(color: CG.textDim, fontSize: 15)),
           ],
           const SizedBox(height: 18),
@@ -99,14 +100,12 @@ class _ProSheetState extends State<ProSheet> {
               final e = await _pro.restore();
               if (e != null && context.mounted) showMessage(context, e, error: true);
             },
-            child: const Text('Satın alımları geri yükle'),
+            child: Text(tr('Satın alımları geri yükle')),
           ),
           const SizedBox(height: 6),
-          const Text(
-            'Abonelik, mağaza hesabınız üzerinden yönetilir ve iptal edilmedikçe dönem sonunda '
-            'otomatik yenilenir. İptal, mağaza abonelik ayarlarından yapılır. Ücretsiz sürümde '
-            'görüntüleme, temel çizim ve düzenleme, ölçüm, ölçülendirme ve cihaza kaydetme her zaman kullanılabilir.',
-            style: TextStyle(color: CG.textDim, fontSize: 12, height: 1.4),
+          Text(
+            tr('Abonelik, mağaza hesabınız üzerinden yönetilir ve iptal edilmedikçe dönem sonunda otomatik yenilenir. İptal, mağaza abonelik ayarlarından yapılır. Ücretsiz sürümde görüntüleme, temel çizim ve düzenleme, ölçüm, ölçülendirme ve cihaza kaydetme her zaman kullanılabilir.'),
+            style: const TextStyle(color: CG.textDim, fontSize: 12, height: 1.4),
           ),
         ],
       ),
@@ -126,7 +125,7 @@ class PlanOptions extends StatelessWidget {
     return Row(children: [
       Expanded(
         child: _PlanCard(
-          title: 'Aylık',
+          title: tr('Aylık'),
           price: pro.priceOf(ProService.monthlyId),
           period: '/ay',
           selected: selected == ProService.monthlyId,
@@ -136,10 +135,10 @@ class PlanOptions extends StatelessWidget {
       const SizedBox(width: 12),
       Expanded(
         child: _PlanCard(
-          title: 'Yıllık',
+          title: tr('Yıllık'),
           price: pro.priceOf(ProService.yearlyId),
-          period: '/yıl',
-          badge: '%17 tasarruf',
+          period: tr('/yıl'),
+          badge: tr('%17 tasarruf'),
           selected: selected == ProService.yearlyId,
           onTap: () => onChanged(ProService.yearlyId),
         ),

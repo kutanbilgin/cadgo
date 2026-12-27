@@ -4,6 +4,7 @@ import '../../services/project_store.dart';
 import '../project_actions.dart';
 import '../theme.dart';
 import '../widgets.dart';
+import '../../l10n/i18n.dart';
 
 class FilesTab extends StatefulWidget {
   const FilesTab({super.key});
@@ -48,9 +49,9 @@ class _FilesTabState extends State<FilesTab> {
       context: context,
       builder: (c) => SafeArea(
         child: Column(mainAxisSize: MainAxisSize.min, children: [
-          const Padding(
+          Padding(
             padding: EdgeInsets.only(bottom: 8),
-            child: Text('Sırala', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
+            child: Text(tr('Sırala'), style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
           ),
           for (final v in ProjectSort.values)
             ListTile(
@@ -95,10 +96,10 @@ class _FilesTabState extends State<FilesTab> {
         padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Row(children: [
-            const Text('Dosyalar', style: TextStyle(fontSize: 26, fontWeight: FontWeight.w800)),
+            Text(tr('Dosyalar'), style: TextStyle(fontSize: 26, fontWeight: FontWeight.w800)),
             const Spacer(),
             IconButton(
-              tooltip: 'Dosya içe aktar',
+              tooltip: tr('Dosya içe aktar'),
               onPressed: () => ProjectActions.importFile(context),
               icon: const Icon(Icons.add_circle_outline, color: CG.cyan, size: 28),
             ),
@@ -107,8 +108,8 @@ class _FilesTabState extends State<FilesTab> {
           Row(children: [
             Expanded(
               child: TextField(
-                decoration: const InputDecoration(
-                  hintText: 'Dosya ara',
+                decoration: InputDecoration(
+                  hintText: tr('Dosya ara'),
                   prefixIcon: Icon(Icons.search),
                   contentPadding: EdgeInsets.symmetric(vertical: 12),
                 ),
@@ -134,10 +135,10 @@ class _FilesTabState extends State<FilesTab> {
           SingleChildScrollView(
             scrollDirection: Axis.horizontal,
             child: Row(children: [
-              chip('all', 'Tümü'),
+              chip('all', tr('Tümü')),
               chip('dwg', 'DWG'),
               chip('dxf', 'DXF'),
-              chip('fav', 'Favoriler'),
+              chip('fav', tr('Favoriler')),
             ]),
           ),
           const SizedBox(height: 6),
@@ -163,7 +164,7 @@ class _FilesTabState extends State<FilesTab> {
                     child: Column(mainAxisSize: MainAxisSize.min, children: [
                       const Icon(Icons.folder_off_outlined, size: 48, color: CG.textDim),
                       const SizedBox(height: 10),
-                      Text(_query.isEmpty && _filter == 'all' ? 'Henüz dosya yok' : 'Sonuç bulunamadı',
+                      Text(_query.isEmpty && _filter == 'all' ? tr('Henüz dosya yok') : tr('Sonuç bulunamadı'),
                           style: const TextStyle(color: CG.textDim)),
                     ]),
                   )

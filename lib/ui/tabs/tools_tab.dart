@@ -5,29 +5,32 @@ import '../../services/project_store.dart';
 import '../editor/editor_screen.dart';
 import '../project_actions.dart';
 import '../theme.dart';
+import '../../l10n/i18n.dart';
 
 class _ToolInfo {
   final Tool tool;
   final IconData icon;
-  final String title;
-  final String desc;
+  final String _title;
+  final String _desc;
+  String get title => tr(_title);
+  String get desc => tr(_desc);
   final ProFeature? pro;
   // Şu an Pro'ya bağlı araç yok; alan ileride kullanılmak üzere duruyor.
   // ignore: unused_element_parameter
-  const _ToolInfo(this.tool, this.icon, this.title, this.desc, [this.pro]);
+  const _ToolInfo(this.tool, this.icon, this._title, this._desc, [this.pro]);
 }
 
 const _tools = [
-  _ToolInfo(Tool.select, Icons.near_me_outlined, 'Seç', 'Nesneleri seçin, taşıyın, kopyalayın ve silin'),
-  _ToolInfo(Tool.line, Icons.horizontal_rule, 'Çizgi', 'İki nokta arasında düz çizgi çizin'),
-  _ToolInfo(Tool.polyline, Icons.polyline_outlined, 'Poliçizgi', 'Birleşik çizgi parçaları oluşturun'),
-  _ToolInfo(Tool.circle, Icons.circle_outlined, 'Daire', 'Merkez ve yarıçap ile daire çizin'),
-  _ToolInfo(Tool.arc, Icons.architecture, 'Yay', 'Üç noktadan geçen yay çizin'),
-  _ToolInfo(Tool.rect, Icons.crop_square, 'Dikdörtgen', 'İki köşe ile dikdörtgen çizin'),
-  _ToolInfo(Tool.text, Icons.text_fields, 'Metin', 'Çizime metin ve not ekleyin'),
-  _ToolInfo(Tool.dimension, Icons.straighten, 'Ölçülendirme', 'Hizalı ölçü çizgisi ekleyin'),
-  _ToolInfo(Tool.measure, Icons.square_foot, 'Ölç', 'Mesafe, açı ve alan ölçün'),
-  _ToolInfo(Tool.select, Icons.layers_outlined, 'Katmanlar', 'Katmanları gösterin, gizleyin ve kilitleyin'),
+  _ToolInfo(Tool.select, Icons.near_me_outlined, 'Seç', 'Nesneleri seçin, taşıyın, kopyalayın ve silin'), // l10n
+  _ToolInfo(Tool.line, Icons.horizontal_rule, 'Çizgi', 'İki nokta arasında düz çizgi çizin'), // l10n
+  _ToolInfo(Tool.polyline, Icons.polyline_outlined, 'Poliçizgi', 'Birleşik çizgi parçaları oluşturun'), // l10n
+  _ToolInfo(Tool.circle, Icons.circle_outlined, 'Daire', 'Merkez ve yarıçap ile daire çizin'), // l10n
+  _ToolInfo(Tool.arc, Icons.architecture, 'Yay', 'Üç noktadan geçen yay çizin'), // l10n
+  _ToolInfo(Tool.rect, Icons.crop_square, 'Dikdörtgen', 'İki köşe ile dikdörtgen çizin'), // l10n
+  _ToolInfo(Tool.text, Icons.text_fields, 'Metin', 'Çizime metin ve not ekleyin'), // l10n
+  _ToolInfo(Tool.dimension, Icons.straighten, 'Ölçülendirme', 'Hizalı ölçü çizgisi ekleyin'), // l10n
+  _ToolInfo(Tool.measure, Icons.square_foot, 'Ölç', 'Mesafe, açı ve alan ölçün'), // l10n
+  _ToolInfo(Tool.select, Icons.layers_outlined, 'Katmanlar', 'Katmanları gösterin, gizleyin ve kilitleyin'), // l10n
 ];
 
 class ToolsTab extends StatelessWidget {
@@ -50,12 +53,12 @@ class ToolsTab extends StatelessWidget {
           if (recent.isNotEmpty)
             ListTile(
               leading: const Icon(Icons.history),
-              title: Text('${recent.first.fileName} ile devam et'),
+              title: Text(trf('{0} ile devam et', [recent.first.fileName])),
               onTap: () => Navigator.pop(c, 'recent'),
             ),
-          ListTile(leading: const Icon(Icons.add), title: const Text('Yeni çizimde kullan'), onTap: () => Navigator.pop(c, 'new')),
+          ListTile(leading: const Icon(Icons.add), title: Text(tr('Yeni çizimde kullan')), onTap: () => Navigator.pop(c, 'new')),
           ListTile(
-              leading: const Icon(Icons.folder_open), title: const Text('Dosya açıp kullan'), onTap: () => Navigator.pop(c, 'open')),
+              leading: const Icon(Icons.folder_open), title: Text(tr('Dosya açıp kullan')), onTap: () => Navigator.pop(c, 'open')),
         ]),
       ),
     );
@@ -77,13 +80,13 @@ class ToolsTab extends StatelessWidget {
       child: ListenableBuilder(
         listenable: pro,
         builder: (context, _) => CustomScrollView(slivers: [
-          const SliverPadding(
+          SliverPadding(
             padding: EdgeInsets.fromLTRB(20, 16, 20, 4),
             sliver: SliverToBoxAdapter(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text('Araçlar', style: TextStyle(fontSize: 26, fontWeight: FontWeight.w800)),
+                Text(tr('Araçlar'), style: TextStyle(fontSize: 26, fontWeight: FontWeight.w800)),
                 SizedBox(height: 4),
-                Text('Çizim ve düzenleme araçları', style: TextStyle(color: CG.textDim)),
+                Text(tr('Çizim ve düzenleme araçları'), style: TextStyle(color: CG.textDim)),
               ]),
             ),
           ),

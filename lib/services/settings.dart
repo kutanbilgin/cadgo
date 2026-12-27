@@ -1,19 +1,23 @@
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../l10n/i18n.dart';
+
 /// Ölçü birimleri: DXF $INSUNITS kodları.
 class DrawingUnit {
   final int code;
-  final String name;
+  final String _name;
   final String symbol;
-  const DrawingUnit(this.code, this.name, this.symbol);
+  const DrawingUnit(this.code, this._name, this.symbol);
+
+  String get name => tr(_name);
 
   static const all = [
-    DrawingUnit(4, 'Milimetre', 'mm'),
-    DrawingUnit(5, 'Santimetre', 'cm'),
-    DrawingUnit(6, 'Metre', 'm'),
-    DrawingUnit(1, 'İnç', 'in'),
-    DrawingUnit(2, 'Fit', 'ft'),
+    DrawingUnit(4, 'Milimetre', 'mm'), // l10n
+    DrawingUnit(5, 'Santimetre', 'cm'), // l10n
+    DrawingUnit(6, 'Metre', 'm'), // l10n
+    DrawingUnit(1, 'İnç', 'in'), // l10n
+    DrawingUnit(2, 'Fit', 'ft'), // l10n
   ];
 
   static DrawingUnit byCode(int c) => all.firstWhere((u) => u.code == c, orElse: () => all[2]);
@@ -31,6 +35,9 @@ class AppSettings extends ChangeNotifier {
   int unitCode = 6;
   String defaultFormat = 'dxf';
 
+  /// Dil tercihi: '' = cihaz dili, yoksa 'tr', 'en', 'de', 'ru', 'es'.
+  String language = '';
+
   DrawingUnit get unit => DrawingUnit.byCode(unitCode);
 
   Future<void> load() async {
@@ -40,6 +47,8 @@ class AppSettings extends ChangeNotifier {
     snap = p.getBool('snap') ?? true;
     unitCode = p.getInt('unit') ?? 6;
     defaultFormat = p.getString('defaultFormat') ?? 'dxf';
+    language = p.getString('language') ?? '';
+    I18n.apply(language);
     notifyListeners();
   }
 
@@ -70,6 +79,13 @@ class AppSettings extends ChangeNotifier {
   void setDefaultFormat(String f) {
     defaultFormat = f;
     _p?.setString('defaultFormat', f);
+    notifyListeners();
+  }
+
+  void setLanguage(String code) {
+    language = code;
+    _p?.setString('language', code);
+    I18n.apply(code);
     notifyListeners();
   }
 }

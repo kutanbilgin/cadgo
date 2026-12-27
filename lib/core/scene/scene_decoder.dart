@@ -3,6 +3,7 @@ import 'dart:typed_data';
 
 import '../geometry/geometry.dart';
 import 'scene.dart';
+import '../../l10n/i18n.dart';
 
 /// Rust çekirdeğinin ürettiği "CGS1" ikili sahnesini çözer.
 /// Biçim tanımı: rust/src/scene.rs `encode_scene`.
@@ -61,7 +62,7 @@ class SceneDecoder {
 
   Scene _decode() {
     if (_bytes.length < 4 || utf8.decode(_bytes.sublist(0, 4)) != 'CGS1') {
-      throw const FormatException('Geçersiz sahne verisi');
+      throw FormatException(tr('Geçersiz sahne verisi'));
     }
     _o = 4;
     final ext = _bbox();
@@ -180,7 +181,7 @@ class Wire3D {
   static Wire3D decode(Uint8List b) {
     final d = ByteData.sublistView(b);
     if (b.length < 60 || utf8.decode(b.sublist(0, 4)) != 'CG3D') {
-      throw const FormatException('Geçersiz 3B verisi');
+      throw FormatException(tr('Geçersiz 3B verisi'));
     }
     var o = 4;
     double f() {

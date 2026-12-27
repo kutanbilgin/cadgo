@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import '../l10n/i18n.dart';
 
 /// Tasarımdaki koyu tema ve camgöbeği vurgu renkleri.
 class CG {
@@ -112,16 +113,22 @@ class CG {
   }
 }
 
-/// Türkçe sayı biçimi (ondalık virgül).
+/// Dile göre sayı biçimi: İngilizcede 12,000.50; Türkçe, Almanca ve
+/// İspanyolcada 12.000,50; Rusçada 12 000,50.
 String fmtNum(double v, [int digits = 2]) {
   if (!v.isFinite) return '—';
+  final (dec, group) = switch (I18n.lang) {
+    'en' => ('.', ','),
+    'ru' => (',', '\u00A0'),
+    _ => (',', '.'),
+  };
   final s = v.abs().toStringAsFixed(digits);
   final dot = s.indexOf('.');
   final intPart = dot < 0 ? s : s.substring(0, dot);
-  final frac = dot < 0 ? '' : ',${s.substring(dot + 1)}';
+  final frac = dot < 0 ? '' : '$dec${s.substring(dot + 1)}';
   final b = StringBuffer();
   for (var i = 0; i < intPart.length; i++) {
-    if (i > 0 && (intPart.length - i) % 3 == 0) b.write('.');
+    if (i > 0 && (intPart.length - i) % 3 == 0) b.write(group);
     b.write(intPart[i]);
   }
   return '${v < 0 && double.parse(s) != 0 ? '-' : ''}$b$frac';
@@ -135,16 +142,25 @@ String fmtSize(int bytes) {
 }
 
 String fmtDate(DateTime d) {
-  const months = ['Oca', 'Şub', 'Mar', 'Nis', 'May', 'Haz', 'Tem', 'Ağu', 'Eyl', 'Eki', 'Kas', 'Ara'];
+  const allMonths = {
+    'tr': ['Oca', 'Şub', 'Mar', 'Nis', 'May', 'Haz', 'Tem', 'Ağu', 'Eyl', 'Eki', 'Kas', 'Ara'],
+    'en': ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
+    'de': ['Jan.', 'Feb.', 'März', 'Apr.', 'Mai', 'Juni', 'Juli', 'Aug.', 'Sep.', 'Okt.', 'Nov.', 'Dez.'],
+    'ru': ['янв.', 'февр.', 'мар.', 'апр.', 'мая', 'июн.', 'июл.', 'авг.', 'сент.', 'окт.', 'нояб.', 'дек.'],
+    'es': ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sept', 'oct', 'nov', 'dic'],
+  };
+  final months = allMonths[I18n.lang] ?? allMonths['tr']!;
   final now = DateTime.now();
   String two(int v) => v.toString().padLeft(2, '0');
   if (d.year == now.year && d.month == now.month && d.day == now.day) {
-    return 'Bugün ${two(d.hour)}:${two(d.minute)}';
+    return trf('Bugün {0}', ['${two(d.hour)}:${two(d.minute)}']);
   }
   final y = now.subtract(const Duration(days: 1));
   if (d.year == y.year && d.month == y.month && d.day == y.day) {
-    return 'Dün ${two(d.hour)}:${two(d.minute)}';
+    return trf('Dün {0}', ['${two(d.hour)}:${two(d.minute)}']);
   }
+  if (I18n.lang == 'en') return '${months[d.month - 1]} ${d.day}, ${d.year}';
+  if (I18n.lang == 'de') return '${d.day}. ${months[d.month - 1]} ${d.year}';
   return '${d.day} ${months[d.month - 1]} ${d.year}';
 }
 

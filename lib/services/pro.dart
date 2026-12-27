@@ -3,18 +3,21 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:in_app_purchase/in_app_purchase.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../l10n/i18n.dart';
 
 /// Pro özellikleri. Ücretsiz sürümde görüntüleme, temel çizim ve
 /// düzenleme, ölçüm ve ölçülendirme, katman görünürlüğü ve cihaza kaydetme vardır.
 enum ProFeature {
-  view3d('3B görüntüleme'),
-  advancedEdit('Döndür, ölçekle, aynala'),
-  editProps('Özellik düzenleme'),
-  layerManage('Katman yönetimi (ekle, kilitle, renk)'),
-  export('Dışa aktarma (cihaz dışına DXF)');
+  view3d('3B görüntüleme'), // l10n
+  advancedEdit('Döndür, ölçekle, aynala'), // l10n
+  editProps('Özellik düzenleme'), // l10n
+  layerManage('Katman yönetimi (ekle, kilitle, renk)'), // l10n
+  export('Dışa aktarma (cihaz dışına DXF)'); // l10n
 
-  final String label;
-  const ProFeature(this.label);
+  final String _label;
+  const ProFeature(this._label);
+
+  String get label => tr(_label);
 }
 
 /// Mağaza içi abonelik yönetimi.
@@ -62,12 +65,12 @@ class ProService extends ChangeNotifier {
       final iap = InAppPurchase.instance;
       available = await iap.isAvailable();
       if (!available) {
-        storeError = 'Mağaza bu cihazda kullanılamıyor.';
+        storeError = tr('Mağaza bu cihazda kullanılamıyor.');
         notifyListeners();
         return;
       }
       _sub = iap.purchaseStream.listen(_onPurchases, onError: (Object e) {
-        storeError = 'Satın alma hatası: $e';
+        storeError = trf('Satın alma hatası: {0}', [e]);
         notifyListeners();
       });
       final r = await iap.queryProductDetails(ids);
@@ -76,7 +79,7 @@ class ProService extends ChangeNotifier {
       }
       if (r.error != null) storeError = r.error!.message;
       if (r.notFoundIDs.isNotEmpty && products.isEmpty) {
-        storeError = 'Abonelik ürünleri mağazada henüz tanımlı değil.';
+        storeError = tr('Abonelik ürünleri mağazada henüz tanımlı değil.');
       }
       // Var olan aboneliği mağazadan doğrula: geri yüklemede etkin
       // abonelik gelmezse (süresi bitmiş/iptal) Pro kapatılır.
@@ -87,7 +90,7 @@ class ProService extends ChangeNotifier {
       });
     } catch (e) {
       available = false;
-      storeError = 'Mağaza bu platformda desteklenmiyor.';
+      storeError = tr('Mağaza bu platformda desteklenmiyor.');
     }
     notifyListeners();
   }
@@ -116,7 +119,7 @@ class ProService extends ChangeNotifier {
           await _setPro(true, p.productID);
           break;
         case PurchaseStatus.error:
-          storeError = p.error?.message ?? 'Satın alma tamamlanamadı.';
+          storeError = p.error?.message ?? tr('Satın alma tamamlanamadı.');
           break;
         case PurchaseStatus.canceled:
           storeError = null;
@@ -135,9 +138,9 @@ class ProService extends ChangeNotifier {
 
   /// Abonelik satın alma akışını başlatır. Hata metni döner (yoksa null).
   Future<String?> buy(String productId) async {
-    if (!available) return storeError ?? 'Mağaza bu cihazda kullanılamıyor.';
+    if (!available) return storeError ?? tr('Mağaza bu cihazda kullanılamıyor.');
     final p = products[productId];
-    if (p == null) return 'Bu abonelik ürünü mağazada bulunamadı.';
+    if (p == null) return tr('Bu abonelik ürünü mağazada bulunamadı.');
     loading = true;
     storeError = null;
     notifyListeners();
@@ -146,23 +149,23 @@ class ProService extends ChangeNotifier {
       if (!ok) {
         loading = false;
         notifyListeners();
-        return 'Satın alma başlatılamadı.';
+        return tr('Satın alma başlatılamadı.');
       }
       return null;
     } catch (e) {
       loading = false;
       notifyListeners();
-      return 'Satın alma başlatılamadı: $e';
+      return trf('Satın alma başlatılamadı: {0}', [e]);
     }
   }
 
   Future<String?> restore() async {
-    if (!available) return storeError ?? 'Mağaza bu cihazda kullanılamıyor.';
+    if (!available) return storeError ?? tr('Mağaza bu cihazda kullanılamıyor.');
     try {
       await InAppPurchase.instance.restorePurchases();
       return null;
     } catch (e) {
-      return 'Geri yükleme başarısız: $e';
+      return trf('Geri yükleme başarısız: {0}', [e]);
     }
   }
 

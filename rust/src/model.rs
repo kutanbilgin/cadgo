@@ -632,7 +632,7 @@ impl Document {
             ("DASHED", "Kesikli __ __ __", vec![12.7, -6.35]),
             ("CENTER", "Eksen ____ _ ____", vec![31.75, -6.35, 6.35, -6.35]),
             ("HIDDEN", "Gizli __ __ __", vec![6.35, -3.175]),
-            ("DOT", "Noktalı . . . .", vec![0.0, -6.35]),
+            ("DOT", "Noktalı . . . .", vec![0.0, -6.35]), // i18n: yok (dosyaya yazılan açıklama)
         ] {
             d.linetypes.insert(name, Linetype { name: name.into(), description: desc.into(), pattern: pat, handle: 0 });
         }

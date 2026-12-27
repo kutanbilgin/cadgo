@@ -52,3 +52,4 @@ app.*.map.json
 /rust/target/
 /linux/
 /apk/
+__pycache__/

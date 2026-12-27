@@ -9,6 +9,7 @@ import '../../core/native/cad_engine.dart';
 import '../../core/scene/scene_decoder.dart';
 import '../../viewer/cad_painter.dart' show segmentsPath;
 import '../theme.dart';
+import '../../l10n/i18n.dart';
 
 /// Projenin 3B tel kafes görünümü: Z değerleri, kalınlık, 3B yüzler ve ağlar.
 class Viewer3DScreen extends StatefulWidget {
@@ -55,14 +56,14 @@ class _Viewer3DScreenState extends State<Viewer3DScreen> {
     final w = _wire;
     return Scaffold(
       appBar: AppBar(
-        title: Text('3B · ${widget.title}', overflow: TextOverflow.ellipsis),
+        title: Text(trf('3B · {0}', [widget.title]), overflow: TextOverflow.ellipsis),
         actions: [
           IconButton(
-            tooltip: _perspective ? 'Paralel görünüm' : 'Perspektif',
+            tooltip: _perspective ? tr('Paralel görünüm') : tr('Perspektif'),
             onPressed: () => setState(() => _perspective = !_perspective),
             icon: Icon(_perspective ? Icons.blur_on : Icons.grid_on),
           ),
-          IconButton(tooltip: 'Sığdır', onPressed: () => _preset(_yaw, _pitch), icon: const Icon(Icons.fit_screen_outlined)),
+          IconButton(tooltip: tr('Sığdır'), onPressed: () => _preset(_yaw, _pitch), icon: const Icon(Icons.fit_screen_outlined)),
         ],
       ),
       body: _error != null
@@ -75,8 +76,8 @@ class _Viewer3DScreenState extends State<Viewer3DScreen> {
                       width: double.infinity,
                       color: CG.warning.withValues(alpha: 0.12),
                       padding: const EdgeInsets.all(12),
-                      child: const Text(
-                        'Bu çizimde yükseklik (Z), kalınlık veya 3B yüz bilgisi yok; çizim düz olarak gösteriliyor.',
+                      child: Text(
+                        tr('Bu çizimde yükseklik (Z), kalınlık veya 3B yüz bilgisi yok; çizim düz olarak gösteriliyor.'),
                         style: TextStyle(color: CG.warning, fontSize: 13),
                       ),
                     ),
@@ -122,27 +123,27 @@ class _Viewer3DScreenState extends State<Viewer3DScreen> {
                         SingleChildScrollView(
                           scrollDirection: Axis.horizontal,
                           child: Row(children: [
-                            _chip('İzometrik', () => _preset(-math.pi / 4, math.pi / 5)),
-                            _chip('Üst', () => _preset(0, math.pi / 2)),
-                            _chip('Ön', () => _preset(0, 0)),
-                            _chip('Sağ', () => _preset(-math.pi / 2, 0)),
-                            _chip('Arka', () => _preset(math.pi, 0)),
+                            _chip(tr('İzometrik'), () => _preset(-math.pi / 4, math.pi / 5)),
+                            _chip(tr('Üst'), () => _preset(0, math.pi / 2)),
+                            _chip(tr('Ön'), () => _preset(0, 0)),
+                            _chip(tr('Sağ'), () => _preset(-math.pi / 2, 0)),
+                            _chip(tr('Arka'), () => _preset(math.pi, 0)),
                           ]),
                         ),
                         Row(children: [
                           const SizedBox(width: 8),
-                          const Text('Z ölçeği', style: TextStyle(color: CG.textDim, fontSize: 13)),
+                          Text(tr('Z ölçeği'), style: TextStyle(color: CG.textDim, fontSize: 13)),
                           Expanded(
                             child: Slider(
                               value: _zScale,
                               min: 0,
                               max: 10,
                               divisions: 40,
-                              label: '${fmtNum(_zScale, 2)}×',
+                              label: trf('{0}×', [fmtNum(_zScale, 2)]),
                               onChanged: (v) => setState(() => _zScale = v),
                             ),
                           ),
-                          Text('${w.count} kenar', style: const TextStyle(color: CG.textDim, fontSize: 12)),
+                          Text(trf('{0} kenar', [w.count]), style: const TextStyle(color: CG.textDim, fontSize: 12)),
                           const SizedBox(width: 8),
                         ]),
                       ]),

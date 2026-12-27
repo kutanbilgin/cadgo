@@ -4,6 +4,7 @@
 //! `cg_string_free`, bayt dizileri `cg_bytes_free` ile serbest bırakılır.
 //! Tüm çağrılar panik yakalar; panik hata JSON'una çevrilir.
 
+use crate::i18n::localize;
 use crate::dxf_read::read_dxf;
 use crate::dxf_write::write_dxf;
 use crate::edit::*;
@@ -54,6 +55,38 @@ pub extern "C" fn cg_version() -> *mut c_char {
     to_c(env!("CARGO_PKG_VERSION").to_string())
 }
 
+/// Motor mesajlarının dili: "tr", "en", "de", "ru", "es".
+#[no_mangle]
+pub extern "C" fn cg_set_lang(code: *const c_char) {
+    if code.is_null() {
+        return;
+    }
+    let c = unsafe { std::ffi::CStr::from_ptr(code) }.to_string_lossy().into_owned();
+    crate::i18n::set_lang(&c);
+}
+
+/// Özellik listesindeki görünen metinleri çevirir (kullanıcı verisine dokunmaz).
+fn localize_props(mut v: Value) -> Value {
+    for k in ["name", "color"] {
+        if let Some(s) = v.get(k).and_then(|x| x.as_str()).map(localize) {
+            v[k] = json!(s);
+        }
+    }
+    if let Some(fields) = v.get_mut("fields").and_then(|f| f.as_array_mut()) {
+        for f in fields {
+            if let Some(s) = f.get("label").and_then(|x| x.as_str()).map(localize) {
+                f["label"] = json!(s);
+            }
+            if f.get("key").and_then(|k| k.as_str()) == Some("dim_kind") {
+                if let Some(s) = f.get("value").and_then(|x| x.as_str()).map(localize) {
+                    f["value"] = json!(s);
+                }
+            }
+        }
+    }
+    v
+}
+
 /// Dosya biçimini tespit eder: "dxf", "dwg:<sürüm>", "unknown"
 pub fn detect(bytes: &[u8]) -> String {
     if bytes.len() >= 6 && &bytes[0..2] == b"AC" && bytes[2..6].iter().all(|b| b.is_ascii_digit()) {
@@ -87,13 +120,13 @@ pub extern "C" fn cg_open(data: *const u8, len: usize, err: *mut *mut c_char) ->
         Ok(Ok(e)) => Box::into_raw(Box::new(e)),
         Ok(Err(m)) => {
             if !err.is_null() {
-                unsafe { *err = to_c(m) };
+                unsafe { *err = to_c(localize(&m)) };
             }
             std::ptr::null_mut()
         }
         Err(_) => {
             if !err.is_null() {
-                unsafe { *err = to_c("Dosya okunurken beklenmeyen bir hata oluştu (dosya bozuk olabilir).".into()) };
+                unsafe { *err = to_c(localize("Dosya okunurken beklenmeyen bir hata oluştu (dosya bozuk olabilir).")) };
             }
             std::ptr::null_mut()
         }
@@ -174,14 +207,15 @@ pub extern "C" fn cg_save_dxf(h: *mut Engine, out_len: *mut usize, warnings: *mu
     match r {
         Ok(res) => {
             if !warnings.is_null() {
-                unsafe { *warnings = to_c(serde_json::to_string(&res.warnings).unwrap_or_else(|_| "[]".into())) };
+                let w: Vec<String> = res.warnings.iter().map(|w| localize(w)).collect();
+                unsafe { *warnings = to_c(serde_json::to_string(&w).unwrap_or_else(|_| "[]".into())) };
             }
             eng(h).dirty = false;
             bytes_out(res.data, out_len)
         }
         Err(_) => {
             if !warnings.is_null() {
-                unsafe { *warnings = to_c("[\"Kaydetme sırasında beklenmeyen hata\"]".into()) };
+                unsafe { *warnings = to_c(json!([localize("Kaydetme sırasında beklenmeyen hata")]).to_string()) };
             }
             bytes_out(vec![], out_len)
         }
@@ -195,7 +229,7 @@ pub extern "C" fn cg_command(h: *mut Engine, cmd: *const c_char) -> *mut c_char 
     let r = catch_unwind(AssertUnwindSafe(|| run(eng(h), &s)));
     let v = match r {
         Ok(v) => v,
-        Err(_) => json!({"ok": false, "error": "Komut çalışırken beklenmeyen bir hata oluştu."}),
+        Err(_) => json!({"ok": false, "error": localize("Komut çalışırken beklenmeyen bir hata oluştu.")}),
     };
     to_c(v.to_string())
 }
@@ -237,8 +271,8 @@ fn state(en: &Engine) -> Value {
         "revision": en.revision,
         "can_undo": en.can_undo(),
         "can_redo": en.can_redo(),
-        "undo_label": en.undo_label(),
-        "redo_label": en.redo_label(),
+        "undo_label": en.undo_label().map(localize),
+        "redo_label": en.redo_label().map(localize),
         "dirty": en.dirty,
         "selection": en.selection,
         "current_layer": en.doc.current_layer,
@@ -348,19 +382,19 @@ fn run(en: &mut Engine, s: &str) -> Value {
                 Value::Null
             }
             "snap" => match en.snap(p2(&v, "p")?, f(&v, "tol")?) {
-                Some((p, k)) => json!({"x": p.x, "y": p.y, "kind": k.name()}),
+                Some((p, k)) => json!({"x": p.x, "y": p.y, "kind": localize(k.name())}),
                 None => Value::Null,
             },
             "props" => {
                 let ids = ids(&v, en);
                 if ids.len() == 1 {
                     let e = en.doc.entity(ids[0]).ok_or_else(|| EditError("Nesne bulunamadı.".into()))?;
-                    props::get_props(&en.doc, e)
+                    localize_props(props::get_props(&en.doc, e))
                 } else {
                     let mut types: std::collections::BTreeMap<String, usize> = Default::default();
                     for id in &ids {
                         if let Some(e) = en.doc.entity(*id) {
-                            *types.entry(e.display_name().to_string()).or_default() += 1;
+                            *types.entry(localize(e.display_name())).or_default() += 1;
                         }
                     }
                     json!({"multiple": ids.len(), "types": types})
@@ -451,7 +485,7 @@ fn run(en: &mut Engine, s: &str) -> Value {
             o
         }
         Err(e) => {
-            let mut o = json!({"ok": false, "error": e.0});
+            let mut o = json!({"ok": false, "error": localize(&e.0)});
             o.as_object_mut().unwrap().extend(state(en).as_object().unwrap().clone());
             o
         }
@@ -467,12 +501,12 @@ fn info(en: &Engine) -> Value {
         "version_name": d.version_name(),
         "codepage": d.codepage,
         "units": d.ins_units,
-        "units_name": units_name(d.ins_units),
+        "units_name": localize(units_name(d.ins_units)),
         "layers": d.layers.len(),
         "blocks": d.blocks.iter().filter(|b| !b.is_anonymous()).count(),
         "entities": d.entities.len(),
         "stats": stats,
-        "warnings": d.warnings,
+        "warnings": d.warnings.iter().map(|w| localize(w)).collect::<Vec<_>>(),
         "source": d.source_format,
         "extents": if ext.is_empty() { Value::Null } else { json!([ext.min_x, ext.min_y, ext.max_x, ext.max_y]) },
     })

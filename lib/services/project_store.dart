@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:sqflite/sqflite.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart' as ffi;
+import '../l10n/i18n.dart';
 
 /// Cihazda saklanan bir çizim projesi.
 class Project {
@@ -54,10 +55,10 @@ enum ProjectSort { nameAsc, nameDesc, modifiedDesc, sizeDesc }
 
 extension ProjectSortLabel on ProjectSort {
   String get label => switch (this) {
-        ProjectSort.nameAsc => 'Ad (A-Z)',
-        ProjectSort.nameDesc => 'Ad (Z-A)',
-        ProjectSort.modifiedDesc => 'Son değişiklik',
-        ProjectSort.sizeDesc => 'Boyut',
+        ProjectSort.nameAsc => tr('Ad (A-Z)'),
+        ProjectSort.nameDesc => tr('Ad (Z-A)'),
+        ProjectSort.modifiedDesc => tr('Son değişiklik'),
+        ProjectSort.sizeDesc => tr('Boyut'),
       };
   String get sql => switch (this) {
         ProjectSort.nameAsc => 'name COLLATE NOCASE ASC',
@@ -251,7 +252,7 @@ class ProjectStore extends ChangeNotifier {
   Future<Project> duplicate(Project p) async {
     final bytes = await fileOf(p).readAsBytes();
     return create(
-        name: '${p.name} kopya', format: p.format, bytes: bytes, entities: p.entities, layers: p.layers);
+        name: trf('{0} kopya', [p.name]), format: p.format, bytes: bytes, entities: p.entities, layers: p.layers);
   }
 
   Future<void> delete(Project p) async {

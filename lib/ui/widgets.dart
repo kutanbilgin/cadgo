@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../services/project_store.dart';
 import 'project_actions.dart';
 import 'theme.dart';
+import '../l10n/i18n.dart';
 
 /// CADGo logosu
 class CadGoLogo extends StatelessWidget {
@@ -42,19 +43,19 @@ class ProjectTile extends StatelessWidget {
         child: Column(mainAxisSize: MainAxisSize.min, children: [
           ListTile(
             title: Text(p.fileName, style: const TextStyle(fontWeight: FontWeight.w700)),
-            subtitle: Text('${fmtSize(p.size)} · ${p.entities} nesne · ${p.layers} katman'),
+            subtitle: Text(trf('{0} · {1} nesne · {2} katman', [fmtSize(p.size), p.entities, p.layers])),
           ),
           const Divider(),
-          ListTile(leading: const Icon(Icons.open_in_new), title: const Text('Aç'), onTap: () => Navigator.pop(c, 'open')),
+          ListTile(leading: const Icon(Icons.open_in_new), title: Text(tr('Aç')), onTap: () => Navigator.pop(c, 'open')),
           ListTile(
               leading: Icon(p.favorite ? Icons.star : Icons.star_border, color: p.favorite ? CG.warning : null),
-              title: Text(p.favorite ? 'Favorilerden çıkar' : 'Favorilere ekle'),
+              title: Text(p.favorite ? tr('Favorilerden çıkar') : tr('Favorilere ekle')),
               onTap: () => Navigator.pop(c, 'fav')),
-          ListTile(leading: const Icon(Icons.drive_file_rename_outline), title: const Text('Yeniden adlandır'), onTap: () => Navigator.pop(c, 'rename')),
-          ListTile(leading: const Icon(Icons.copy_outlined), title: const Text('Çoğalt'), onTap: () => Navigator.pop(c, 'dup')),
+          ListTile(leading: const Icon(Icons.drive_file_rename_outline), title: Text(tr('Yeniden adlandır')), onTap: () => Navigator.pop(c, 'rename')),
+          ListTile(leading: const Icon(Icons.copy_outlined), title: Text(tr('Çoğalt')), onTap: () => Navigator.pop(c, 'dup')),
           ListTile(
               leading: const Icon(Icons.delete_outline, color: CG.danger),
-              title: const Text('Sil', style: TextStyle(color: CG.danger)),
+              title: Text(tr('Sil'), style: TextStyle(color: CG.danger)),
               onTap: () => Navigator.pop(c, 'delete')),
         ]),
       ),
@@ -70,11 +71,11 @@ class ProjectTile extends StatelessWidget {
         final name = await showDialog<String>(
           context: context,
           builder: (ctx) => AlertDialog(
-            title: const Text('Yeniden adlandır'),
+            title: Text(tr('Yeniden adlandır')),
             content: TextField(controller: c, autofocus: true),
             actions: [
-              TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('İptal')),
-              FilledButton(onPressed: () => Navigator.pop(ctx, c.text), child: const Text('Kaydet')),
+              TextButton(onPressed: () => Navigator.pop(ctx), child: Text(tr('İptal'))),
+              FilledButton(onPressed: () => Navigator.pop(ctx, c.text), child: Text(tr('Kaydet'))),
             ],
           ),
         );
@@ -85,14 +86,14 @@ class ProjectTile extends StatelessWidget {
         final ok = await showDialog<bool>(
           context: context,
           builder: (ctx) => AlertDialog(
-            title: const Text('Silinsin mi?'),
-            content: Text('"${p.fileName}" cihazdan kalıcı olarak silinecek.'),
+            title: Text(tr('Silinsin mi?')),
+            content: Text(trf('"{0}" cihazdan kalıcı olarak silinecek.', [p.fileName])),
             actions: [
-              TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('İptal')),
+              TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(tr('İptal'))),
               FilledButton(
                   style: FilledButton.styleFrom(backgroundColor: CG.danger, foregroundColor: Colors.white),
                   onPressed: () => Navigator.pop(ctx, true),
-                  child: const Text('Sil')),
+                  child: Text(tr('Sil'))),
             ],
           ),
         );
@@ -126,7 +127,7 @@ class ProjectTile extends StatelessWidget {
                 ],
               ]),
               const SizedBox(height: 3),
-              Text('${fmtSize(p.size)}  ·  ${fmtDate(p.modified)}',
+              Text(trf('{0}  ·  {1}', [fmtSize(p.size), fmtDate(p.modified)]),
                   style: const TextStyle(color: CG.textDim, fontSize: 12.5)),
             ]),
           ),
@@ -162,7 +163,7 @@ class ProjectCard extends StatelessWidget {
             const SizedBox(height: 10),
             Text(p.fileName, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w600)),
             const SizedBox(height: 2),
-            Text('${fmtSize(p.size)} · ${fmtDate(p.modified)}',
+            Text(trf('{0} · {1}', [fmtSize(p.size), fmtDate(p.modified)]),
                 maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: CG.textDim, fontSize: 12)),
           ]),
         ),

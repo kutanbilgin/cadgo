@@ -4,6 +4,7 @@ import '../../core/native/cad_engine.dart';
 import '../../services/pro.dart';
 import '../pro_sheet.dart';
 import '../theme.dart';
+import '../../l10n/i18n.dart';
 
 /// Seçili nesnenin özellikleri: tür, katman, ölçü ve konum.
 Future<void> showPropsSheet(BuildContext context, {required CadEngine engine, required VoidCallback onChanged}) {
@@ -51,7 +52,7 @@ class _PropsSheetState extends State<_PropsSheet> {
         : {'op': 'set_prop', 'id': p['id'], 'key': key, 'value': value});
     if (!mounted) return;
     if (!r.ok) {
-      showMessage(context, r.error ?? 'Değiştirilemedi', error: true);
+      showMessage(context, r.error ?? tr('Değiştirilemedi'), error: true);
     }
     widget.onChanged();
     await _load();
@@ -63,9 +64,9 @@ class _PropsSheetState extends State<_PropsSheet> {
       case 'number':
         return fmtNum((v as num).toDouble(), 3);
       case 'angle':
-        return '${fmtNum((v as num).toDouble(), 2)}°';
+        return trf('{0}°', [fmtNum((v as num).toDouble(), 2)]);
       case 'bool':
-        return v == true ? 'Evet' : 'Hayır';
+        return v == true ? tr('Evet') : tr('Hayır');
       default:
         return '$v';
     }
@@ -94,8 +95,8 @@ class _PropsSheetState extends State<_PropsSheet> {
           decoration: InputDecoration(suffixText: kind == 'angle' ? '°' : null),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('İptal')),
-          FilledButton(onPressed: () => Navigator.pop(ctx, c.text), child: const Text('Uygula')),
+          TextButton(onPressed: () => Navigator.pop(ctx), child: Text(tr('İptal'))),
+          FilledButton(onPressed: () => Navigator.pop(ctx, c.text), child: Text(tr('Uygula'))),
         ],
       ),
     );
@@ -106,7 +107,7 @@ class _PropsSheetState extends State<_PropsSheet> {
     }
     final n = parseNum(v);
     if (n == null) {
-      if (mounted) showMessage(context, 'Geçerli bir sayı girin.', error: true);
+      if (mounted) showMessage(context, tr('Geçerli bir sayı girin.'), error: true);
       return;
     }
     await _set(f['key'] as String, n);
@@ -120,7 +121,7 @@ class _PropsSheetState extends State<_PropsSheet> {
     final pick = await showDialog<String>(
       context: context,
       builder: (ctx) => SimpleDialog(
-        title: const Text('Katman seç'),
+        title: Text(tr('Katman seç')),
         children: [
           for (final n in names)
             SimpleDialogOption(onPressed: () => Navigator.pop(ctx, n), child: Text(n)),
@@ -143,14 +144,14 @@ class _PropsSheetState extends State<_PropsSheet> {
         if (p['multiple'] != null) {
           final types = (p['types'] as Map).cast<String, dynamic>();
           return ListView(controller: sc, padding: const EdgeInsets.fromLTRB(20, 0, 20, 24), children: [
-            Text('${p['multiple']} nesne seçili', style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700)),
+            Text(trf('{0} nesne seçili', [p['multiple']]), style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700)),
             const SizedBox(height: 12),
             for (final e in types.entries) _row(e.key, '${e.value}', null),
             const SizedBox(height: 16),
             OutlinedButton.icon(
               onPressed: () => _changeLayer(many: true),
               icon: const Icon(Icons.layers_outlined),
-              label: const Text('Katmanı değiştir'),
+              label: Text(tr('Katmanı değiştir')),
             ),
           ]);
         }
@@ -165,9 +166,9 @@ class _PropsSheetState extends State<_PropsSheet> {
             if (!canEdit) const ProBadge(),
           ]),
           const SizedBox(height: 12),
-          _row('Katman', '${p['layer']}', () => _changeLayer()),
-          _row('Renk', '${p['color']}', null),
-          _row('Çizgi tipi', '${p['linetype']}' == 'ByLayer' ? 'Katmana göre' : '${p['linetype']}', null),
+          _row(tr('Katman'), '${p['layer']}', () => _changeLayer()),
+          _row(tr('Renk'), '${p['color']}', null),
+          _row(tr('Çizgi tipi'), '${p['linetype']}' == 'ByLayer' ? tr('Katmana göre') : '${p['linetype']}', null),
           const Divider(height: 24),
           for (final f in fields)
             _row(f['label'] as String, _fmt(f), f['editable'] == true ? () => _edit(f) : null),
