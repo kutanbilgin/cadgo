@@ -10,15 +10,9 @@ class CadGoLogo extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Row(mainAxisSize: MainAxisSize.min, children: [
-      Container(
-        width: 40,
-        height: 40,
-        decoration: BoxDecoration(
-          gradient: const LinearGradient(
-              colors: [Color(0xFF1ED6E6), Color(0xFF0B8FA0)], begin: Alignment.topLeft, end: Alignment.bottomRight),
-          borderRadius: BorderRadius.circular(11),
-        ),
-        child: const Icon(Icons.architecture, color: Color(0xFF00262B), size: 26),
+      ClipRRect(
+        borderRadius: BorderRadius.circular(11),
+        child: Image.asset('assets/branding/logo.png', width: 40, height: 40, filterQuality: FilterQuality.medium),
       ),
       const SizedBox(width: 10),
       Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
