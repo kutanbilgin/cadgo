@@ -47,6 +47,10 @@ impl<'a> B<'a> {
         if self.budget == 0 {
             return;
         }
+        let ok = |p: V3| p.x.is_finite() && p.y.is_finite() && p.z.is_finite() && p.x.abs() < 1e12 && p.y.abs() < 1e12 && p.z.abs() < 1e12;
+        if !ok(a) || !ok(c) {
+            return;
+        }
         self.budget -= 1;
         for p in [a, c] {
             self.w.segs.extend_from_slice(&[p.x, p.y, p.z]);

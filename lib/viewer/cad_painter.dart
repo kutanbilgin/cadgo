@@ -149,6 +149,7 @@ class CadPainter extends CustomPainter {
     if (grid) _paintGrid(canvas, size);
 
     final s = view.scale;
+    if (!s.isFinite || s <= 0) return;
     // Görünür dünya penceresi
     final halfW = size.width / 2 / s, halfH = size.height / 2 / s;
     final vx0 = view.centerX - halfW, vx1 = view.centerX + halfW;
@@ -184,7 +185,7 @@ class CadPainter extends CustomPainter {
       linePaint.color = Color(_c(b.color));
       canvas.save();
       _applyBatchTransform(canvas, size, b.originX, b.originY);
-      canvas.drawRawPoints(ui.PointMode.lines, b.segments, linePaint);
+      canvas.drawPath(_linePaths[b] ??= segmentsPath(b.segments), linePaint);
       canvas.restore();
     }
 
@@ -271,8 +272,9 @@ class CadPainter extends CustomPainter {
         ..strokeWidth = 1.8 / view.scale;
       canvas.save();
       _applyBatchTransform(canvas, size, ov.selOx, ov.selOy);
-      canvas.drawRawPoints(ui.PointMode.lines, sel, glow);
-      canvas.drawRawPoints(ui.PointMode.lines, sel, line);
+      final selPath = segmentsPath(sel);
+      canvas.drawPath(selPath, glow);
+      canvas.drawPath(selPath, line);
       canvas.restore();
     }
     final w = ov.window;
@@ -430,4 +432,25 @@ class CadPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant CadPainter old) => true;
+}
+
+/// Çizgi grubu başına önbelleğe alınan yol (grup nesnesi yaşadıkça tutulur).
+final Expando<ui.Path> _linePaths = Expando<ui.Path>('cizgi-yolu');
+
+/// (x1, y1, x2, y2) dizisinden tek bir yol üretir. Impeller'da
+/// drawRawPoints(lines) her parçayı ayrı çizim nesnesine çevirir; büyük
+/// çizimlerde hem yavaştır hem de bazı cihazlarda çökmeye yol açmıştır.
+/// Sonlu olmayan değerler atlanır.
+ui.Path segmentsPath(List<double> s) {
+  final path = ui.Path();
+  double px = double.nan, py = double.nan;
+  for (var i = 0; i + 3 < s.length; i += 4) {
+    final x1 = s[i], y1 = s[i + 1], x2 = s[i + 2], y2 = s[i + 3];
+    if (!(x1.isFinite && y1.isFinite && x2.isFinite && y2.isFinite)) continue;
+    if (x1 != px || y1 != py) path.moveTo(x1, y1);
+    path.lineTo(x2, y2);
+    px = x2;
+    py = y2;
+  }
+  return path;
 }

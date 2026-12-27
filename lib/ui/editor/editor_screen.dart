@@ -176,7 +176,6 @@ class _EditorScreenState extends State<EditorScreen> {
   }
 
   void _setTool(Tool t) {
-    if (t == Tool.dimension && !_requirePro(ProFeature.dimension)) return;
     if ((t == Tool.rotate || t == Tool.scale || t == Tool.mirror) && !_requirePro(ProFeature.advancedEdit)) {
       return;
     }
@@ -1037,7 +1036,6 @@ class _EditorScreenState extends State<EditorScreen> {
 
   Widget _toolBtn(Tool t) {
     final active = _tool == t || (t == Tool.select && (_tool.isEdit || _tool == Tool.window));
-    final pro = t == Tool.dimension && !_pro.has(ProFeature.dimension);
     return Material(
       color: active ? CG.cyan.withValues(alpha: 0.16) : Colors.transparent,
       shape: RoundedRectangleBorder(
@@ -1053,7 +1051,6 @@ class _EditorScreenState extends State<EditorScreen> {
           child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
             Stack(clipBehavior: Clip.none, children: [
               Icon(t.icon, color: active ? CG.cyan : CG.text, size: 23),
-              if (pro) const Positioned(right: -11, top: -6, child: Icon(Icons.workspace_premium, size: 13, color: CG.cyan)),
             ]),
             const SizedBox(height: 4),
             Padding(

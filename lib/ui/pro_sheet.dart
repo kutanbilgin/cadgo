@@ -105,7 +105,7 @@ class _ProSheetState extends State<ProSheet> {
           const Text(
             'Abonelik, mağaza hesabınız üzerinden yönetilir ve iptal edilmedikçe dönem sonunda '
             'otomatik yenilenir. İptal, mağaza abonelik ayarlarından yapılır. Ücretsiz sürümde '
-            'görüntüleme, temel çizim ve düzenleme, ölçüm ve cihaza kaydetme her zaman kullanılabilir.',
+            'görüntüleme, temel çizim ve düzenleme, ölçüm, ölçülendirme ve cihaza kaydetme her zaman kullanılabilir.',
             style: TextStyle(color: CG.textDim, fontSize: 12, height: 1.4),
           ),
         ],

@@ -1,6 +1,5 @@
 import 'dart:math' as math;
 import 'dart:typed_data';
-import 'dart:ui' as ui;
 
 import 'package:flutter/gestures.dart';
 import 'package:material_ui/material_ui.dart';
@@ -8,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/model/colors.dart';
 import '../../core/native/cad_engine.dart';
 import '../../core/scene/scene_decoder.dart';
+import '../../viewer/cad_painter.dart' show segmentsPath;
 import '../theme.dart';
 
 /// Projenin 3B tel kafes görünümü: Z değerleri, kalınlık, 3B yüzler ve ağlar.
@@ -212,7 +212,7 @@ class _WirePainter extends CustomPainter {
         }
       }
       paint.color = Color(resolveForeground(e.key, dark));
-      canvas.drawRawPoints(ui.PointMode.lines, out, paint);
+      canvas.drawPath(segmentsPath(out), paint);
     }
     // eksen göstergesi
     final o = Offset(44, size.height - 44);

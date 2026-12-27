@@ -12,6 +12,8 @@ class _ToolInfo {
   final String title;
   final String desc;
   final ProFeature? pro;
+  // Şu an Pro'ya bağlı araç yok; alan ileride kullanılmak üzere duruyor.
+  // ignore: unused_element_parameter
   const _ToolInfo(this.tool, this.icon, this.title, this.desc, [this.pro]);
 }
 
@@ -23,7 +25,7 @@ const _tools = [
   _ToolInfo(Tool.arc, Icons.architecture, 'Yay', 'Üç noktadan geçen yay çizin'),
   _ToolInfo(Tool.rect, Icons.crop_square, 'Dikdörtgen', 'İki köşe ile dikdörtgen çizin'),
   _ToolInfo(Tool.text, Icons.text_fields, 'Metin', 'Çizime metin ve not ekleyin'),
-  _ToolInfo(Tool.dimension, Icons.straighten, 'Ölçülendirme', 'Hizalı ölçü çizgisi ekleyin', ProFeature.dimension),
+  _ToolInfo(Tool.dimension, Icons.straighten, 'Ölçülendirme', 'Hizalı ölçü çizgisi ekleyin'),
   _ToolInfo(Tool.measure, Icons.square_foot, 'Ölç', 'Mesafe, açı ve alan ölçün'),
   _ToolInfo(Tool.select, Icons.layers_outlined, 'Katmanlar', 'Katmanları gösterin, gizleyin ve kilitleyin'),
 ];

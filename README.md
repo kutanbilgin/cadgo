@@ -52,9 +52,9 @@ lib/
 Bu iki ürün Google Play Console ve App Store Connect'te aynı kimliklerle
 tanımlanmalıdır. Uygulama gerçek fiyatı mağazadan okur.
 
-- **Ücretsiz:** açma/görüntüleme, yakınlaştırma, ölçüm, temel çizim, seç/taşı/kopyala/sil,
+- **Ücretsiz:** açma/görüntüleme, yakınlaştırma, ölçüm ve ölçülendirme, temel çizim, seç/taşı/kopyala/sil,
   geri al, katman görünürlüğü, cihaza kaydetme.
-- **Pro:** 3B görünüm, döndür/ölçekle/aynala, ölçülendirme, özellik düzenleme,
+- **Pro:** 3B görünüm, döndür/ölçekle/aynala, özellik düzenleme,
   katman yönetimi (ekle, kilitle, renk), cihaz dışına dışa aktarma.
 
 ## Geliştirme

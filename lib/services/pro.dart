@@ -5,11 +5,10 @@ import 'package:in_app_purchase/in_app_purchase.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// Pro özellikleri. Ücretsiz sürümde görüntüleme, temel çizim ve
-/// düzenleme, ölçüm, katman görünürlüğü ve cihaza kaydetme vardır.
+/// düzenleme, ölçüm ve ölçülendirme, katman görünürlüğü ve cihaza kaydetme vardır.
 enum ProFeature {
   view3d('3B görüntüleme'),
   advancedEdit('Döndür, ölçekle, aynala'),
-  dimension('Ölçülendirme'),
   editProps('Özellik düzenleme'),
   layerManage('Katman yönetimi (ekle, kilitle, renk)'),
   export('Dışa aktarma (cihaz dışına DXF)');

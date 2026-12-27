@@ -69,6 +69,12 @@ pub struct SceneBuilder<'a> {
 const MAX_DEPTH: u32 = 24;
 const SEGMENT_BUDGET: usize = 30_000_000;
 
+/// Çizilebilir koordinat: sonlu ve makul büyüklükte.
+#[inline]
+fn sane(p: V2) -> bool {
+    p.x.is_finite() && p.y.is_finite() && p.x.abs() < 1e12 && p.y.abs() < 1e12
+}
+
 impl<'a> SceneBuilder<'a> {
     pub fn new(doc: &'a Document) -> SceneBuilder<'a> {
         let mut b = SceneBuilder {
@@ -195,12 +201,28 @@ impl<'a> SceneBuilder<'a> {
         if pts.len() < 2 || self.segment_total > SEGMENT_BUDGET {
             return;
         }
+        // Sonlu olmayan ya da aşırı büyük koordinatlar (bozuk dosya) GPU
+        // çizicisini çökertebilir: o noktalarda çizgiyi böl, noktayı atla.
+        let q: Vec<V2> = pts.iter().map(|p| m.apply(*p)).collect();
+        if !q.iter().all(|p| sane(*p)) {
+            let mut run: Vec<V2> = vec![];
+            for p in q.iter().chain(std::iter::once(&V2::new(f64::NAN, 0.0))) {
+                if sane(*p) {
+                    run.push(*p);
+                } else {
+                    if run.len() >= 2 {
+                        self.emit_poly(&run, &M2::IDENTITY, color, key, pattern, false);
+                    }
+                    run.clear();
+                }
+            }
+            return;
+        }
         let mut w: Vec<f64> = Vec::with_capacity((pts.len() + 1) * 2);
-        for p in pts {
-            let q = m.apply(*p);
-            w.push(q.x);
-            w.push(q.y);
-            self.ext.add(q.x, q.y);
+        for p in &q {
+            w.push(p.x);
+            w.push(p.y);
+            self.ext.add(p.x, p.y);
         }
         if closed {
             w.push(w[0]);
@@ -222,6 +244,9 @@ impl<'a> SceneBuilder<'a> {
 
     fn emit_point(&mut self, p: V2, m: &M2, color: u32, key: usize) {
         let q = m.apply(p);
+        if !sane(q) {
+            return;
+        }
         self.ext.add(q.x, q.y);
         self.points.entry((key, color)).or_default().extend_from_slice(&[q.x, q.y]);
     }
@@ -230,6 +255,9 @@ impl<'a> SceneBuilder<'a> {
         let mut out = vec![];
         for r in rings {
             if r.len() < 3 {
+                continue;
+            }
+            if !r.iter().all(|p| sane(m.apply(*p))) {
                 continue;
             }
             let mut w = Vec::with_capacity(r.len() * 2);
@@ -562,6 +590,9 @@ impl<'a> SceneBuilder<'a> {
         let mut bb = BBox::EMPTY;
         for p in [V2::new(x0, y0), V2::new(x1, y0), V2::new(x1, y1), V2::new(x0, y1)] {
             bb.add_pt(basis.apply(p));
+        }
+        if bb.is_empty() || !sane(V2::new(bb.min_x, bb.min_y)) || !sane(V2::new(bb.max_x, bb.max_y)) || !(world_h.is_finite() && world_h > 0.0) {
+            return;
         }
         self.ext.add_box(&bb);
         self.texts.push(TextItem { text, basis, h_anchor, v_mode, wrap, fit, spacing: sp as f32, color, key, bbox: bb, world_h });
@@ -1068,4 +1099,25 @@ pub fn entity_segments(doc: &Document, e: &Entity, tol: f64) -> Vec<(V2, V2)> {
         }
     }
     segs
+}
+
+#[cfg(test)]
+mod sane_tests {
+    use super::*;
+
+    #[test]
+    fn non_finite_geometry_is_dropped() {
+        let mut d = Document::new_drawing();
+        d.entities.push(Entity::new(Geom::Line { a: V3::new(0.0, 0.0, 0.0), b: V3::new(10.0, 0.0, 0.0) }));
+        d.entities.push(Entity::new(Geom::Line { a: V3::new(f64::NAN, 0.0, 0.0), b: V3::new(1.0, 1.0, 0.0) }));
+        d.entities.push(Entity::new(Geom::Line { a: V3::new(1e300, 0.0, 0.0), b: V3::new(1.0, 1.0, 0.0) }));
+        d.entities.push(Entity::new(Geom::Circle { c: V3::new(f64::INFINITY, 0.0, 0.0), r: 1.0 }));
+        d.assign_ids();
+        let s = build_scene(&d);
+        let f = |o: usize| f64::from_le_bytes(s[o..o + 8].try_into().unwrap());
+        // kapsam yalnızca sağlam çizgiden gelir
+        assert_eq!((f(4), f(12), f(20), f(28)), (0.0, 0.0, 10.0, 0.0));
+        let segs = u32::from_le_bytes(s[36..40].try_into().unwrap());
+        assert_eq!(segs, 1);
+    }
 }
