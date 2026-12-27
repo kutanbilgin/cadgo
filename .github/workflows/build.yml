@@ -1,6 +1,8 @@
 name: Derleme
 
-# Her main gönderiminde: analiz + test + Android APK.
+# Her main gönderiminde: Rust testleri + analiz + test + Android APK.
+# Rust çekirdeği hook/build.dart ile her hedef için otomatik derlenir;
+# sürüm ve hedefler rust/rust-toolchain.toml dosyasındadır.
 # iOS derlemesi macOS dakikası harcadığı için yalnızca elle başlatılır
 # (Actions > Derleme > Run workflow > "iOS de derlensin" işaretli).
 on:
@@ -26,6 +28,17 @@ jobs:
         with:
           distribution: temurin
           java-version: "17"
+      - name: Rust araç zinciri
+        working-directory: rust
+        run: |
+          rustup toolchain install
+          rustup show
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: rust
+      - name: Rust testleri
+        working-directory: rust
+        run: cargo test
       - uses: subosito/flutter-action@v2
         with:
           flutter-version: ${{ env.FLUTTER_VERSION }}
@@ -34,13 +47,37 @@ jobs:
       - run: flutter pub get
       - run: flutter analyze
       - run: flutter test
-      - run: flutter build apk --release
+      - name: Yayın anahtarını hazırla (varsa)
+        env:
+          KEYSTORE_B64: ${{ secrets.CADGO_KEYSTORE_BASE64 }}
+        run: |
+          if [ -n "$KEYSTORE_B64" ]; then
+            echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/cadgo.jks"
+            echo "CADGO_KEYSTORE_PATH=$RUNNER_TEMP/cadgo.jks" >> "$GITHUB_ENV"
+          else
+            echo "::warning::Yayın anahtarı tanımlı değil; APK hata ayıklama anahtarıyla imzalanacak (mağazaya yüklenemez)."
+          fi
+      - name: APK ve App Bundle
+        env:
+          CADGO_KEYSTORE_PASSWORD: ${{ secrets.CADGO_KEYSTORE_PASSWORD }}
+          CADGO_KEY_ALIAS: ${{ secrets.CADGO_KEY_ALIAS }}
+          CADGO_KEY_PASSWORD: ${{ secrets.CADGO_KEY_PASSWORD }}
+        run: |
+          flutter build apk --release
+          flutter build appbundle --release
       - name: APK'yı yeniden adlandır
-        run: cp build/app/outputs/flutter-apk/app-release.apk cadgo-${{ github.run_number }}.apk
+        run: |
+          cp build/app/outputs/flutter-apk/app-release.apk cadgo-${{ github.run_number }}.apk
+          cp build/app/outputs/bundle/release/app-release.aab cadgo-${{ github.run_number }}.aab
       - uses: actions/upload-artifact@v4
         with:
           name: cadgo-android-apk
           path: cadgo-${{ github.run_number }}.apk
+          retention-days: 30
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cadgo-android-aab
+          path: cadgo-${{ github.run_number }}.aab
           retention-days: 30
 
   ios:
@@ -49,6 +86,14 @@ jobs:
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Rust araç zinciri
+        working-directory: rust
+        run: |
+          rustup toolchain install
+          rustup show
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: rust
       - uses: subosito/flutter-action@v2
         with:
           flutter-version: ${{ env.FLUTTER_VERSION }}

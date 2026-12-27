@@ -70,7 +70,7 @@ tb.add_attdef("CIZEN", (150, 300), dxfattribs={"height": 250})
 W = 12000
 H = 9000
 t = 250
-walls = {"layer": "DUVAR"}
+walls = {"layer": "DUVAR", "thickness": 2800}  # 3B görünüm için duvar yüksekliği
 # Dış duvarlar (çift çizgi)
 msp.add_lwpolyline([(0, 0), (W, 0), (W, H), (0, H)], close=True, dxfattribs=walls)
 msp.add_lwpolyline([(t, t), (W - t, t), (W - t, H - t), (t, H - t)], close=True, dxfattribs=walls)

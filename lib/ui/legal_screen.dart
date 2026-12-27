@@ -1,0 +1,87 @@
+import 'package:flutter/services.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../config.dart';
+import 'theme.dart';
+
+enum LegalPage { privacy, support }
+
+class LegalScreen extends StatelessWidget {
+  final LegalPage page;
+  const LegalScreen({super.key, required this.page});
+
+  static const _privacy = '''
+CADGo gizlilik politikası
+
+Toplanan veriler
+CADGo hiçbir kişisel veri toplamaz, hesap oluşturmanızı istemez ve reklam içermez. Uygulamada analiz veya takip aracı bulunmaz.
+
+Çizimleriniz
+Açtığınız ve oluşturduğunuz çizimler yalnızca cihazınızda, uygulamanın kendi klasöründe saklanır. Dosya listesi ve proje bilgileri (ad, boyut, tarih, favori) cihazdaki yerel bir SQLite veritabanında tutulur. Bu veriler hiçbir sunucuya gönderilmez. Uygulamayı sildiğinizde bu veriler de silinir.
+
+Dosya erişimi
+Uygulama yalnızca sizin seçtiğiniz dosyalara erişir. Dışa aktarma işleminde dosya, sizin seçtiğiniz konuma yazılır.
+
+Abonelikler
+Pro abonelik satın alma işlemleri Google Play veya App Store tarafından yürütülür. Ödeme bilgileriniz CADGo ile paylaşılmaz; uygulama yalnızca mağazadan aboneliğinizin etkin olup olmadığı bilgisini alır.
+
+İnternet bağlantısı
+Uygulama, yalnızca mağaza abonelik bilgisi için cihazın mağaza hizmetiyle iletişim kurar. Çizimleriniz internete gönderilmez.
+
+Çocuklar
+Uygulama çocuklardan bilerek veri toplamaz.
+
+Değişiklikler
+Bu politika değişirse güncel sürüm uygulamada ve mağaza sayfasında yayımlanır.
+''';
+
+  @override
+  Widget build(BuildContext context) {
+    final privacy = page == LegalPage.privacy;
+    return Scaffold(
+      appBar: AppBar(title: Text(privacy ? 'Gizlilik politikası' : 'Destek')),
+      body: ListView(padding: const EdgeInsets.all(20), children: [
+        if (privacy) ...[
+          const Text(_privacy, style: TextStyle(height: 1.5, fontSize: 14.5)),
+          if (AppConfig.privacyUrl.isNotEmpty) ...[
+            const SizedBox(height: 12),
+            SelectableText(AppConfig.privacyUrl, style: const TextStyle(color: CG.cyan)),
+          ],
+        ] else ...[
+          const Text('Yardım ve geri bildirim', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700)),
+          const SizedBox(height: 12),
+          const Text(
+            'Bir dosya açılmıyorsa veya hatalı görünüyorsa, lütfen dosyanın hangi programla ve hangi '
+            'sürümde kaydedildiğini belirterek bize yazın. Desteklenmeyen özellikler uygulamada açıkça '
+            '"desteklenmiyor" olarak bildirilir.',
+            style: TextStyle(height: 1.5, color: CG.textDim),
+          ),
+          const SizedBox(height: 20),
+          Card(
+            child: ListTile(
+              leading: const Icon(Icons.mail_outline, color: CG.cyan),
+              title: const Text('E-posta'),
+              subtitle: Text(AppConfig.supportEmail.isEmpty ? 'Henüz tanımlanmadı' : AppConfig.supportEmail),
+              trailing: AppConfig.supportEmail.isEmpty ? null : const Icon(Icons.copy, size: 18),
+              onTap: AppConfig.supportEmail.isEmpty
+                  ? null
+                  : () {
+                      Clipboard.setData(const ClipboardData(text: AppConfig.supportEmail));
+                      showMessage(context, 'Adres kopyalandı');
+                    },
+            ),
+          ),
+          const SizedBox(height: 20),
+          const Text('Desteklenen biçimler', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+          const SizedBox(height: 8),
+          const Text(
+            '• DXF (ASCII, R12–2018): açma ve kaydetme\n'
+            '• DXF ikili (binary): desteklenmiyor\n'
+            '• DWG: geliştirme aşamasında; bu sürümde açılamıyor ve kaydedilemiyor',
+            style: TextStyle(height: 1.6, color: CG.textDim),
+          ),
+        ],
+      ]),
+    );
+  }
+}

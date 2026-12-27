@@ -8,6 +8,33 @@ import '../core/geometry/geometry.dart';
 import '../core/model/colors.dart';
 import '../core/scene/scene.dart';
 
+/// Düzenleyici katmanı: seçim vurgusu, önizleme, yakalama işareti.
+class EditorOverlay {
+  /// Seçim segmentleri (originX/Y'ye göre, x1,y1,x2,y2...)
+  final Float32List? selection;
+  final double selOx, selOy;
+  final List<List<Vec2>> preview;
+  final List<Vec2> marks;
+  final Vec2? snap;
+  final Vec2? cursor;
+  final (Vec2, Vec2)? window;
+  final bool crossing;
+  const EditorOverlay({
+    this.selection,
+    this.selOx = 0,
+    this.selOy = 0,
+    this.preview = const [],
+    this.marks = const [],
+    this.snap,
+    this.cursor,
+    this.window,
+    this.crossing = false,
+  });
+  static const empty = EditorOverlay();
+}
+
+const Color kAccent = Color(0xFF1ED6E6);
+
 /// Görünüm durumu: dünya merkezi ve ölçek (piksel / dünya birimi).
 class ViewTransform {
   double centerX;
@@ -98,7 +125,8 @@ class CadPainter extends CustomPainter {
   final ParagraphCache paragraphs;
   final Map<FillItem, ui.Path> pathCache;
   final int repaintToken;
-  final List<Offset>? overlayPolyline;
+  final EditorOverlay overlay;
+  final bool grid;
 
   CadPainter({
     required this.scene,
@@ -108,7 +136,8 @@ class CadPainter extends CustomPainter {
     required this.paragraphs,
     required this.pathCache,
     required this.repaintToken,
-    this.overlayPolyline,
+    this.overlay = EditorOverlay.empty,
+    this.grid = false,
   });
 
   int _c(int argb) => resolveForeground(argb, dark);
@@ -116,7 +145,8 @@ class CadPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     canvas.drawRect(Offset.zero & size,
-        Paint()..color = dark ? const Color(0xFF1E2228) : const Color(0xFFFFFFFF));
+        Paint()..color = dark ? const Color(0xFF0D141B) : const Color(0xFFFFFFFF));
+    if (grid) _paintGrid(canvas, size);
 
     final s = view.scale;
     // Görünür dünya penceresi
@@ -177,13 +207,119 @@ class CadPainter extends CustomPainter {
     _paintTexts(canvas, size, vx0, vy0, vx1, vy1);
 
     // 5) Üst katman (ölçüm vb.)
-    final ov = overlayPolyline;
-    if (ov != null && ov.length >= 2) {
+    _paintOverlay(canvas, size);
+  }
+
+  void _paintGrid(Canvas canvas, Size size) {
+    final s = view.scale;
+    // 1-2-5 dizisinde, en az 18 piksel aralıklı adım
+    final raw = 18 / s;
+    final mag = math.pow(10, (math.log(raw) / math.ln10).floor()).toDouble();
+    var step = mag;
+    for (final m in [1.0, 2.0, 5.0, 10.0]) {
+      if (mag * m >= raw) {
+        step = mag * m;
+        break;
+      }
+    }
+    final major = step * 5;
+    final tl = view.toWorld(Offset.zero, size);
+    final br = view.toWorld(Offset(size.width, size.height), size);
+    final minor = Paint()
+      ..color = dark ? const Color(0x14FFFFFF) : const Color(0x12000000)
+      ..strokeWidth = 1;
+    final majorP = Paint()
+      ..color = dark ? const Color(0x26FFFFFF) : const Color(0x22000000)
+      ..strokeWidth = 1;
+    final axis = Paint()
+      ..color = kAccent.withValues(alpha: 0.35)
+      ..strokeWidth = 1;
+    final pts = <Offset>[], ptsMajor = <Offset>[];
+    for (var x = (tl.x / step).floorToDouble() * step; x <= br.x; x += step) {
+      final sx = view.toScreen(x, 0, size).dx;
+      final isMajor = ((x / major).roundToDouble() * major - x).abs() < step * 0.01;
+      (isMajor ? ptsMajor : pts)
+        ..add(Offset(sx, 0))
+        ..add(Offset(sx, size.height));
+    }
+    for (var y = (br.y / step).floorToDouble() * step; y <= tl.y; y += step) {
+      final sy = view.toScreen(0, y, size).dy;
+      final isMajor = ((y / major).roundToDouble() * major - y).abs() < step * 0.01;
+      (isMajor ? ptsMajor : pts)
+        ..add(Offset(0, sy))
+        ..add(Offset(size.width, sy));
+    }
+    canvas.drawPoints(ui.PointMode.lines, pts, minor);
+    canvas.drawPoints(ui.PointMode.lines, ptsMajor, majorP);
+    final o = view.toScreen(0, 0, size);
+    canvas.drawLine(Offset(o.dx, 0), Offset(o.dx, size.height), axis);
+    canvas.drawLine(Offset(0, o.dy), Offset(size.width, o.dy), axis);
+  }
+
+  void _paintOverlay(Canvas canvas, Size size) {
+    final ov = overlay;
+    final sel = ov.selection;
+    if (sel != null && sel.isNotEmpty) {
+      final glow = Paint()
+        ..color = kAccent.withValues(alpha: 0.28)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 6 / view.scale
+        ..strokeCap = StrokeCap.round;
+      final line = Paint()
+        ..color = kAccent
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.8 / view.scale;
+      canvas.save();
+      _applyBatchTransform(canvas, size, ov.selOx, ov.selOy);
+      canvas.drawRawPoints(ui.PointMode.lines, sel, glow);
+      canvas.drawRawPoints(ui.PointMode.lines, sel, line);
+      canvas.restore();
+    }
+    final w = ov.window;
+    if (w != null) {
+      final r = Rect.fromPoints(view.toScreen(w.$1.x, w.$1.y, size), view.toScreen(w.$2.x, w.$2.y, size));
+      final c = ov.crossing ? const Color(0xFF19C37D) : kAccent;
+      canvas.drawRect(r, Paint()..color = c.withValues(alpha: 0.12));
+      canvas.drawRect(
+          r,
+          Paint()
+            ..color = c
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 1.2);
+    }
+    if (ov.preview.isNotEmpty) {
       final p = Paint()
-        ..color = const Color(0xFFFF9800)
-        ..strokeWidth = 2
-        ..style = PaintingStyle.stroke;
-      canvas.drawPoints(ui.PointMode.polygon, ov, p);
+        ..color = kAccent
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.6;
+      for (final pl in ov.preview) {
+        if (pl.length < 2) continue;
+        canvas.drawPoints(ui.PointMode.polygon, [for (final v in pl) view.toScreen(v.x, v.y, size)], p);
+      }
+    }
+    final markPaint = Paint()..color = kAccent;
+    for (final m in ov.marks) {
+      final o = view.toScreen(m.x, m.y, size);
+      canvas.drawRect(Rect.fromCenter(center: o, width: 7, height: 7), markPaint);
+    }
+    final c = ov.cursor;
+    if (c != null) {
+      final o = view.toScreen(c.x, c.y, size);
+      final p = Paint()
+        ..color = kAccent.withValues(alpha: 0.8)
+        ..strokeWidth = 1;
+      canvas.drawLine(Offset(o.dx - 22, o.dy), Offset(o.dx + 22, o.dy), p);
+      canvas.drawLine(Offset(o.dx, o.dy - 22), Offset(o.dx, o.dy + 22), p);
+    }
+    final sn = ov.snap;
+    if (sn != null) {
+      final o = view.toScreen(sn.x, sn.y, size);
+      canvas.drawRect(
+          Rect.fromCenter(center: o, width: 14, height: 14),
+          Paint()
+            ..color = const Color(0xFFFFB547)
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 2);
     }
   }
 

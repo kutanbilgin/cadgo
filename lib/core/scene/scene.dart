@@ -75,7 +75,8 @@ class SceneLayer {
   final int color;
   bool visible;
   final bool frozen;
-  SceneLayer(this.name, this.color, this.visible, this.frozen);
+  final bool locked;
+  SceneLayer(this.name, this.color, this.visible, this.frozen, {this.locked = false});
 }
 
 class Scene {

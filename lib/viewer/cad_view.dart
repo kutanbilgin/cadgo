@@ -8,16 +8,24 @@ import '../core/geometry/geometry.dart';
 import '../core/scene/scene.dart';
 import 'cad_painter.dart';
 
-/// Dokunmatik ve fare ile gezinilebilen CAD tuvali.
+/// Etkileşimli CAD tuvali.
+///
+/// - Tek parmak sürükleme: kaydırma; iki parmak: yakınlaştırma
+/// - Fare tekerleği: imleç etrafında yakınlaştırma
+/// - Dokunma: [onTap]
+/// - Uzun basıp sürükleme: canlı imleç ([onCursor]), bırakınca [onCursorEnd]
+/// - Fare hareketi: [onCursor]
 class CadView extends StatefulWidget {
   final Scene scene;
   final bool dark;
+  final bool grid;
   final List<bool> keyVisible;
-
-  /// Ölçüm modunda dokunulan dünya noktası
-  final ValueChanged<Vec2>? onTapWorld;
-  final List<Vec2> overlayPoints;
   final CadViewController controller;
+  final EditorOverlay overlay;
+  final void Function(Vec2 world, double pixelWorld)? onTap;
+  final void Function(Vec2 world, double pixelWorld)? onCursor;
+  final void Function(Vec2 world, double pixelWorld)? onCursorEnd;
+  final VoidCallback? onViewChanged;
 
   const CadView({
     super.key,
@@ -25,8 +33,12 @@ class CadView extends StatefulWidget {
     required this.dark,
     required this.keyVisible,
     required this.controller,
-    this.onTapWorld,
-    this.overlayPoints = const [],
+    this.grid = false,
+    this.overlay = EditorOverlay.empty,
+    this.onTap,
+    this.onCursor,
+    this.onCursorEnd,
+    this.onViewChanged,
   });
 
   @override
@@ -39,6 +51,13 @@ class CadViewController extends ChangeNotifier {
   void zoomBy(double f) => _state?._zoomCenter(f);
   void invalidateText() => _state?._paragraphs.clear();
   ViewTransform? get view => _state?._view;
+  Size get size => _state?._size ?? Size.zero;
+
+  /// Görünür alanın merkezi (dünya)
+  Vec2? get center {
+    final v = view;
+    return v == null ? null : Vec2(v.centerX, v.centerY);
+  }
 }
 
 class _CadViewState extends State<CadView> {
@@ -48,10 +67,9 @@ class _CadViewState extends State<CadView> {
   final Map<FillItem, ui.Path> _paths = {};
   int _token = 0;
 
-  // Hareket durumu
   Offset? _lastFocal;
   double _lastScale = 1;
-  int _pointers = 0;
+  bool _cursorMode = false;
 
   @override
   void initState() {
@@ -66,52 +84,56 @@ class _CadViewState extends State<CadView> {
     if (old.scene != widget.scene) {
       _paths.clear();
       _paragraphs.clear();
-      _view = null;
+      // Görünüm korunur (düzenlemelerde zıplama olmasın); ilk sahnede sığdırılır.
+      if (_view == null) WidgetsBinding.instance.addPostFrameCallback((_) => _zoomExtents());
     }
     if (old.dark != widget.dark) _paragraphs.clear();
   }
 
   void _zoomExtents() {
-    if (_size.isEmpty) return;
+    if (_size.isEmpty || !mounted) return;
     final ext = widget.scene.extents;
     final w = math.max(ext.width, 1e-9), h = math.max(ext.height, 1e-9);
-    final s = math.min(_size.width / w, _size.height / h) * 0.92;
+    final s = math.min(_size.width / w, _size.height / h) * 0.88;
     setState(() {
       _view = ViewTransform(ext.center.x, ext.center.y, s.isFinite && s > 0 ? s : 1);
     });
+    widget.onViewChanged?.call();
   }
 
   void _zoomCenter(double f) {
     if (_view == null) return;
     setState(() => _view!.zoomAt(_size.center(Offset.zero), _size, f));
+    widget.onViewChanged?.call();
   }
 
-  void _repaint() => setState(() => _token++);
+  void _repaint() {
+    setState(() => _token++);
+    widget.onViewChanged?.call();
+  }
+
+  double get _px => 1 / (_view?.scale ?? 1);
 
   @override
   Widget build(BuildContext context) {
     return LayoutBuilder(builder: (context, constraints) {
       final size = Size(constraints.maxWidth, constraints.maxHeight);
       if (_size != size) {
-        final first = _size.isEmpty;
         _size = size;
-        if (first || _view == null) {
-          WidgetsBinding.instance.addPostFrameCallback((_) => _zoomExtents());
-        }
+        if (_view == null) WidgetsBinding.instance.addPostFrameCallback((_) => _zoomExtents());
       }
       final view = _view ?? ViewTransform(0, 0, 1);
-      final overlay = widget.overlayPoints.isEmpty
-          ? null
-          : [for (final p in widget.overlayPoints) view.toScreen(p.x, p.y, size)];
       return Listener(
-        onPointerDown: (_) => _pointers++,
-        onPointerUp: (_) => _pointers = math.max(0, _pointers - 1),
-        onPointerCancel: (_) => _pointers = math.max(0, _pointers - 1),
         onPointerSignal: (event) {
           if (event is PointerScrollEvent && _view != null) {
             final f = math.pow(1.0015, -event.scrollDelta.dy).toDouble();
             _view!.zoomAt(event.localPosition, size, f);
             _repaint();
+          }
+        },
+        onPointerHover: (e) {
+          if (_view != null && e.kind == PointerDeviceKind.mouse) {
+            widget.onCursor?.call(_view!.toWorld(e.localPosition, size), _px);
           }
         },
         child: GestureDetector(
@@ -122,7 +144,7 @@ class _CadViewState extends State<CadView> {
           },
           onScaleUpdate: (d) {
             final v = _view;
-            if (v == null || _lastFocal == null) return;
+            if (v == null || _lastFocal == null || _cursorMode) return;
             final delta = d.localFocalPoint - _lastFocal!;
             v.panBy(delta);
             if (d.pointerCount >= 2 && d.scale > 0) {
@@ -141,9 +163,22 @@ class _CadViewState extends State<CadView> {
           },
           onDoubleTap: () {},
           onTapUp: (d) {
-            final cb = widget.onTapWorld;
-            if (cb == null || _view == null) return;
-            cb(_view!.toWorld(d.localPosition, size));
+            if (_view == null) return;
+            widget.onTap?.call(_view!.toWorld(d.localPosition, size), _px);
+          },
+          onLongPressStart: (d) {
+            if (_view == null || widget.onCursor == null) return;
+            _cursorMode = true;
+            widget.onCursor!(_view!.toWorld(d.localPosition, size), _px);
+          },
+          onLongPressMoveUpdate: (d) {
+            if (_view == null || !_cursorMode) return;
+            widget.onCursor?.call(_view!.toWorld(d.localPosition, size), _px);
+          },
+          onLongPressEnd: (d) {
+            if (_view == null || !_cursorMode) return;
+            _cursorMode = false;
+            widget.onCursorEnd?.call(_view!.toWorld(d.localPosition, size), _px);
           },
           child: RepaintBoundary(
             child: CustomPaint(
@@ -160,7 +195,8 @@ class _CadViewState extends State<CadView> {
                       paragraphs: _paragraphs,
                       pathCache: _paths,
                       repaintToken: _token,
-                      overlayPolyline: overlay,
+                      overlay: widget.overlay,
+                      grid: widget.grid,
                     ),
             ),
           ),
