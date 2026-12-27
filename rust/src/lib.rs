@@ -18,3 +18,8 @@ pub mod geom;
 pub mod model;
 pub mod scene;
 pub mod text;
+pub mod edit;
+pub mod ffi;
+pub mod props;
+pub mod transform;
+pub mod view3d;
