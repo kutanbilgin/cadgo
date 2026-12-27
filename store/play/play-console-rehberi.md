@@ -13,7 +13,7 @@ gönderilen `CadGo-yukleme-anahtari` dosyalarında):
 | `CADGO_KEYSTORE_BASE64` | `keystore-base64.txt` dosyasının tüm içeriği |
 | `CADGO_KEYSTORE_PASSWORD` | şifre |
 | `CADGO_KEY_PASSWORD` | aynı şifre |
-| `CADGO_KEY_ALIAS` | `cadgo-upload` |
+| `CADGO_KEY_ALIAS` | `key0` |
 
 Sonra Actions sekmesinden derlemeyi yeniden çalıştır (veya yeni bir gönderim
 bekle). Releases → "test-apk" altında artık `.aab` dosyası da olur; bu dosya
@@ -35,7 +35,7 @@ Play Console → **Uygulama oluştur**
 
 | Bölüm | Cevap |
 |---|---|
-| Gizlilik politikası | Gizlilik sayfasının web adresi (`store/gizlilik-politikasi.html` yayınlandıktan sonra) |
+| Gizlilik politikası | https://metraj360.com.tr/gizlilik-politikasi.html |
 | Reklamlar | **Hayır**, uygulamam reklam içermiyor |
 | Uygulama erişimi | **Tüm işlevler özel erişim gerektirmeden kullanılabilir** (giriş yok; Pro mağaza aboneliğiyle açılır) |
 | İçerik derecelendirmesi | Kategori: **Yardımcı program, verimlilik, iletişim veya diğer**; şiddet, cinsellik, kumar vb. tüm sorulara **Hayır**. Kullanıcılar arası etkileşim / içerik paylaşımı: **Hayır**. Sonuç: 3+ / Herkes |
@@ -59,7 +59,7 @@ Metinler: `store/play/magaza-metinleri.md`
 - Uygulama simgesi: `store/play/icon-512.png`
 - Öne çıkan görsel: `store/play/feature-graphic-1024x500.png`
 - Telefon ekran görüntüleri: `store/play/screenshots/` (6 adet, 1080×1920)
-- İletişim e-postası: destek adresi
+- İletişim e-postası: supports@metraj360.com.tr
 - Kategori: Verimlilik
 
 ## 4. İlk yükleme: dahili test

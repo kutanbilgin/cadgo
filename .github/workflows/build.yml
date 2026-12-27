@@ -94,7 +94,10 @@ jobs:
             files="cadgo-${{ github.run_number }}.apk cadgo-${{ github.run_number }}.aab"
             notes="Yükleme anahtarıyla imzalı. AAB dosyası Play Console'a yüklenir; APK telefonda test içindir (bilinmeyen kaynaklardan yükleme izni gerekir). Sürüm kodu: ${{ github.run_number }}."
           else
-            files="cadgo-${{ github.run_number }}.apk"
+            # AAB yine eklenir: imzası hata ayıklama anahtarıdır, yüklemeden önce
+            # yükleme anahtarıyla yeniden imzalanmalıdır.
+            files="cadgo-${{ github.run_number }}.apk cadgo-${{ github.run_number }}-imzasiz.aab"
+            cp cadgo-${{ github.run_number }}.aab cadgo-${{ github.run_number }}-imzasiz.aab
             notes="Telefonda test için. Hata ayıklama anahtarıyla imzalıdır; mağazaya yüklenemez. Kurmak için 'bilinmeyen kaynaklardan yükleme' izni gerekir."
           fi
           gh release create test-apk $files \
