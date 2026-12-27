@@ -1,0 +1,68 @@
+name: Derleme
+
+# Her main gönderiminde: analiz + test + Android APK.
+# iOS derlemesi macOS dakikası harcadığı için yalnızca elle başlatılır
+# (Actions > Derleme > Run workflow > "iOS de derlensin" işaretli).
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      ios:
+        description: "iOS de derlensin"
+        type: boolean
+        default: true
+
+env:
+  FLUTTER_VERSION: "3.50.4"
+
+jobs:
+  android:
+    name: Test + Android APK
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - run: flutter analyze
+      - run: flutter test
+      - run: flutter build apk --release
+      - name: APK'yı yeniden adlandır
+        run: cp build/app/outputs/flutter-apk/app-release.apk cadgo-${{ github.run_number }}.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cadgo-android-apk
+          path: cadgo-${{ github.run_number }}.apk
+          retention-days: 30
+
+  ios:
+    name: iOS (imzasız)
+    if: github.event_name == 'workflow_dispatch' && inputs.ios
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - run: flutter build ios --release --no-codesign
+      - name: İmzasız IPA paketle
+        run: |
+          mkdir -p Payload
+          cp -R build/ios/iphoneos/Runner.app Payload/
+          zip -qr cadgo-unsigned-${{ github.run_number }}.ipa Payload
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cadgo-ios-unsigned
+          path: cadgo-unsigned-${{ github.run_number }}.ipa
+          retention-days: 14
