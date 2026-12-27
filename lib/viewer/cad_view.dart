@@ -2,6 +2,7 @@ import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:flutter/gestures.dart';
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../core/geometry/geometry.dart';
@@ -13,7 +14,8 @@ import 'cad_painter.dart';
 /// - Tek parmak sürükleme: kaydırma; iki parmak: yakınlaştırma
 /// - Fare tekerleği: imleç etrafında yakınlaştırma
 /// - Dokunma: [onTap]
-/// - Uzun basıp sürükleme: canlı imleç ([onCursor]), bırakınca [onCursorEnd]
+/// - Uzun basıp sürükleme: canlı imleç ([onCursor]), bırakınca [onCursorEnd];
+///   bu sırada parmağın üstünde, seçilecek noktayı büyüten bir büyüteç açılır
 /// - Fare hareketi: [onCursor]
 class CadView extends StatefulWidget {
   final Scene scene;
@@ -70,6 +72,8 @@ class _CadViewState extends State<CadView> {
   Offset? _lastFocal;
   double _lastScale = 1;
   bool _cursorMode = false;
+  Offset? _finger; // uzun basışta parmağın ekran konumu (büyüteç için)
+  final ParagraphCache _loupeParagraphs = ParagraphCache(800);
 
   @override
   void initState() {
@@ -84,10 +88,14 @@ class _CadViewState extends State<CadView> {
     if (old.scene != widget.scene) {
       _paths.clear();
       _paragraphs.clear();
+      _loupeParagraphs.clear();
       // Görünüm korunur (düzenlemelerde zıplama olmasın); ilk sahnede sığdırılır.
       if (_view == null) WidgetsBinding.instance.addPostFrameCallback((_) => _zoomExtents());
     }
-    if (old.dark != widget.dark) _paragraphs.clear();
+    if (old.dark != widget.dark) {
+      _paragraphs.clear();
+      _loupeParagraphs.clear();
+    }
   }
 
   void _zoomExtents() {
@@ -123,7 +131,7 @@ class _CadViewState extends State<CadView> {
         if (_view == null) WidgetsBinding.instance.addPostFrameCallback((_) => _zoomExtents());
       }
       final view = _view ?? ViewTransform(0, 0, 1);
-      return Listener(
+      final canvasWidget = Listener(
         onPointerSignal: (event) {
           if (event is PointerScrollEvent && _view != null) {
             final f = math.pow(1.0015, -event.scrollDelta.dy).toDouble();
@@ -169,15 +177,19 @@ class _CadViewState extends State<CadView> {
           onLongPressStart: (d) {
             if (_view == null || widget.onCursor == null) return;
             _cursorMode = true;
+            HapticFeedback.selectionClick();
+            setState(() => _finger = d.localPosition);
             widget.onCursor!(_view!.toWorld(d.localPosition, size), _px);
           },
           onLongPressMoveUpdate: (d) {
             if (_view == null || !_cursorMode) return;
+            setState(() => _finger = d.localPosition);
             widget.onCursor?.call(_view!.toWorld(d.localPosition, size), _px);
           },
           onLongPressEnd: (d) {
             if (_view == null || !_cursorMode) return;
             _cursorMode = false;
+            setState(() => _finger = null);
             widget.onCursorEnd?.call(_view!.toWorld(d.localPosition, size), _px);
           },
           child: RepaintBoundary(
@@ -202,6 +214,78 @@ class _CadViewState extends State<CadView> {
           ),
         ),
       );
+      final finger = _finger, target = widget.overlay.cursor;
+      if (!_cursorMode || finger == null || target == null || _view == null) return canvasWidget;
+      return Stack(children: [
+        Positioned.fill(child: canvasWidget),
+        _loupe(size, finger, target),
+      ]);
     });
   }
+
+  /// Parmağın üstünde açılan büyüteç: seçilecek nokta (yakalama dahil)
+  /// ortadaki artı işaretinin tam altındadır.
+  Widget _loupe(Size size, Offset finger, Vec2 target) {
+    const d = 136.0, gap = 70.0, zoom = 3.0;
+    var top = finger.dy - gap - d;
+    if (top < 8) top = finger.dy + gap; // üstte yer yoksa parmağın altına
+    final left = (finger.dx - d / 2).clamp(8.0, math.max(8.0, size.width - d - 8)).toDouble();
+    final v = _view!;
+    return Positioned(
+      left: left,
+      top: top,
+      width: d,
+      height: d,
+      child: IgnorePointer(
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            border: Border.all(color: kAccent, width: 2),
+            boxShadow: const [BoxShadow(color: Color(0x99000000), blurRadius: 14, offset: Offset(0, 4))],
+          ),
+          child: ClipOval(
+            child: CustomPaint(
+              size: const Size(d, d),
+              painter: CadPainter(
+                scene: widget.scene,
+                view: ViewTransform(target.x, target.y, v.scale * zoom),
+                keyVisible: widget.keyVisible,
+                dark: widget.dark,
+                paragraphs: _loupeParagraphs,
+                pathCache: _paths,
+                repaintToken: _token,
+                overlay: widget.overlay,
+                grid: widget.grid,
+              ),
+              foregroundPainter: _LoupeCross(),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Büyütecin ortasındaki hassas artı işareti (ortası boş).
+class _LoupeCross extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final c = size.center(Offset.zero);
+    final shadow = Paint()
+      ..color = const Color(0xAA000000)
+      ..strokeWidth = 3;
+    final p = Paint()
+      ..color = kAccent
+      ..strokeWidth = 1.4;
+    for (final paint in [shadow, p]) {
+      canvas.drawLine(c.translate(-22, 0), c.translate(-5, 0), paint);
+      canvas.drawLine(c.translate(5, 0), c.translate(22, 0), paint);
+      canvas.drawLine(c.translate(0, -22), c.translate(0, -5), paint);
+      canvas.drawLine(c.translate(0, 5), c.translate(0, 22), paint);
+    }
+    canvas.drawCircle(c, 1.6, Paint()..color = kAccent);
+  }
+
+  @override
+  bool shouldRepaint(covariant _LoupeCross old) => false;
 }

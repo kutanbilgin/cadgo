@@ -2,6 +2,7 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:file_picker/file_picker.dart';
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/geometry/geometry.dart';
@@ -224,7 +225,8 @@ class _EditorScreenState extends State<EditorScreen> {
       case Tool.dimension:
         return ['İlk ölçü noktası', 'İkinci ölçü noktası', 'Ölçü çizgisi konumu'][n.clamp(0, 2)];
       case Tool.measure:
-        return n < 2 ? 'Ölçmek için noktalara dokunun' : _measureText();
+        if (n == 0) return 'Noktalara dokunun · hassas seçim için basılı tutun';
+        return n < 2 ? 'Sonraki nokta (basılı tut: büyüteç)' : _measureText();
       case Tool.move:
       case Tool.copy:
         return n == 0 ? 'Taban noktası' : 'Hedef nokta';
@@ -282,7 +284,12 @@ class _EditorScreenState extends State<EditorScreen> {
   }
 
   Future<void> _onCursor(Vec2 p, double px) async {
+    final before = _snap;
     final s = await _snapped(p, px);
+    // yeni bir noktaya yakalanınca hafif titreşim
+    if (_snap != null && (before == null || before.distanceTo(_snap!) > 1e-9)) {
+      HapticFeedback.selectionClick();
+    }
     if (!mounted) return;
     setState(() => _cursor = s);
   }
