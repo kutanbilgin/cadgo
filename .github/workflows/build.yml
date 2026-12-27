@@ -22,6 +22,8 @@ jobs:
   android:
     name: Test + Android APK
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -78,6 +80,18 @@ jobs:
           name: cadgo-android-apk
           path: cadgo-${{ github.run_number }}.apk
           retention-days: 30
+      # Telefonda doğrudan indirilebilsin diye son APK, "test-apk" ön sürümüne konur
+      # (Releases sayfası). Her main gönderiminde yenilenir.
+      - name: Test APK'sını Releases'a koy
+        if: github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete test-apk --yes --cleanup-tag || true
+          gh release create test-apk cadgo-${{ github.run_number }}.apk \
+            --prerelease --target "$GITHUB_SHA" \
+            --title "Test APK #${{ github.run_number }} (${GITHUB_SHA::7})" \
+            --notes "Telefonda test için. Hata ayıklama anahtarıyla imzalıdır; mağazaya yüklenemez. Kurmak için 'bilinmeyen kaynaklardan yükleme' izni gerekir."
       - uses: actions/upload-artifact@v4
         with:
           name: cadgo-android-aab
